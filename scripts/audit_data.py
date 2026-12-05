@@ -79,13 +79,18 @@ def count_duplicates(df):
     These likely represent multiple physical units, not errors, so we only
     COUNT them here - nothing is removed.
 
-    Every row in a duplicate group is counted, including the first one
-    (e.g. 3 identical rows -> 3).
+    Two counts are returned, because "duplicated rows" can mean either:
+      - rows with an identical twin: every row in a duplicate group,
+        including the first one (e.g. 3 identical rows -> 3)
+      - extra copies: every row in a group except the first, i.e. the rows
+        that would disappear if duplicates were collapsed (3 identical -> 2)
 
     Input:   df - the DataFrame for one sheet (not modified)
-    Returns: an integer - the number of duplicated rows
+    Returns: (with_twin, extra_copies) - two integers
     """
-    return df.duplicated(keep=False).sum()  # counts all duplicates, including the first occurrence
+    with_twin = df.duplicated(keep=False).sum()       # every row in a duplicate group
+    extra_copies = df.duplicated(keep="first").sum()  # all but the first row of each group
+    return with_twin, extra_copies
 
 
 # =============================================================================
@@ -133,8 +138,9 @@ def main():
             required_counts = count_required(df)
             print(f"Required values by column:\n{required_counts}")
 
-            duplicate_count = count_duplicates(df)
-            print(f"Number of duplicated rows: {duplicate_count}")
+            with_twin, extra_copies = count_duplicates(df)
+            print(f"Rows that have an identical twin: {with_twin}")
+            print(f"Extra copies (rows we'd collapse): {extra_copies}")
 
 
 # Run main() only when this file is executed directly
