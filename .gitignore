@@ -1,2 +1,5 @@
 data/raw/
 CLAUDE.local.md
+__pycache__/
+# Cleaned data with contact names stays local (see DECISIONS.md); the report is committed
+data/clean/equipment.json
