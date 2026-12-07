@@ -113,3 +113,11 @@ Where an AI tool made a mistake, the entry says so.
   - **AI mistake:** the scroll-back fix (`scroll-padding-top`) caused the `/` scroll bug above; caught by the interaction test.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #11: Deploy to GitHub Pages and verify the live site (2026-12-07)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Publish the site at https://notlokii.github.io/ECS-equipment-finder/ and show that it behaves exactly like the local copy. Checks: every file served with the right content type (browsers refuse ES modules served as the wrong type); private files (raw workbooks, my AI notes file) not reachable; search tests give the same 7/15 → 14/15 on the live site; the 5 filter/link cases and the click/keyboard/phone tests pass on the live site.
+- **Prompt (summary):** I pushed the three commits and turned on Pages, but the URL showed GitHub's 404 page. Asked Claude Code to find out why.
+- **What AI produced:** Diagnosis with the `gh` CLI: the repo was public and Pages was configured correctly (`main`, root), but no build had ever run, because Pages was enabled *after* the last push, so nothing triggered one. Requested a build (`POST /pages/builds`); the deploy finished in 29 seconds and the site returned HTTP 200. Then ran every check against the live URL: all 9 files served correctly; `data/raw/` and `CLAUDE.local.md` return 404; live search tests 7/15 → 14/15; all 5 links and all 13 interaction steps match the local results.
+- **What I changed and why:** TODO
+- **How I verified:** TODO
