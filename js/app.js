@@ -1,0 +1,447 @@
+/*
+  app.js - what the page DOES: loads the equipment data, shows the cards and
+  reacts to the visitor (search box, example chips, department filter, paging).
+
+  It is an ES module (loaded with <script type="module"> in index.html), so it
+  can import the search logic from search.js.
+
+  Built up section by section:
+    Section 4 - load equipment.json and draw the cards (browse all + paging)
+    Section 5 - connect the search box to search.js
+    Section 7 - department filter, example chips, ?q=&dept= in the address bar
+    Section 9 - keyboard shortcuts (/ and Esc), scroll back to the results  <- this version
+
+  How one update flows (every search, filter click or chip click):
+    runSearch()    search box -> searchResults (every department)
+    applyFilter()  searchResults -> currentResults (selected departments only),
+                   then refreshes the filter counts, the address bar and the cards
+*/
+
+// The search logic lives in its own file so the test page can use it too.
+import { createSearch } from "./search.js";
+
+// ===================== SETTINGS =====================
+
+// Where the data lives, relative to index.html. Built by scripts/build_data.py.
+const DATA_URL = "data/clean/equipment.json";
+
+// How many cards to draw at a time. 24 divides evenly into rows of 1, 2, 3 or
+// 4 cards, so the last row on screen is always full. Drawing 1,406 cards at
+// once would make the page slow to appear, especially on phones.
+const PAGE_SIZE = 24;
+
+// ===================== PAGE ELEMENTS =====================
+// Looked up once and reused. Each id matches an element in index.html.
+const resultsList = document.getElementById("results");
+const summary = document.getElementById("result-summary");
+const loadMoreButton = document.getElementById("load-more");
+const loadError = document.getElementById("load-error");
+const cardTemplate = document.getElementById("card-template");
+const searchForm = document.getElementById("search-form");
+const searchInput = document.getElementById("search-input");
+const emptyState = document.getElementById("empty-state");
+const emptyQuery = document.getElementById("empty-query");
+const emptyScope = document.getElementById("empty-scope");
+const filtersContainer = document.getElementById("department-filters");
+const mainArea = document.getElementById("main");
+const exampleChips = document.querySelectorAll(".chip");
+
+// ===================== STATE =====================
+// What the page is currently showing. Search and filter change
+// `currentResults`; paging only ever changes `shownCount`.
+let allListings = [];     // every listing from equipment.json
+let searchResults = [];   // what the search box matched, in EVERY department
+let currentResults = [];  // searchResults narrowed to the selected departments: what's shown
+let shownCount = 0;       // how many of currentResults have been drawn as cards
+let browseOrder = [];     // every listing, A-Z: what's shown when the search box is empty
+let currentQuery = "";    // what the visitor searched for ("" = browsing everything)
+let search = null;        // the search function from search.js, created once the data loads
+let departments = [];     // department names found in the data, A-Z
+// The departments the visitor switched on. EMPTY means "All departments" -
+// so there is only one way to say "everything", never "all three ticked".
+const selectedDepartments = new Set();
+
+// ===================== LOADING THE DATA =====================
+
+/**
+ * Download equipment.json and return it as an array of listing objects.
+ * fetch() only rejects on network failure, NOT on errors like "404 Not Found",
+ * so response.ok is checked explicitly - otherwise a missing file would fail
+ * later with a confusing error instead of a clear message.
+ */
+async function loadListings() {
+  const response = await fetch(DATA_URL);
+  if (!response.ok) {
+    throw new Error(`Could not load ${DATA_URL} (HTTP ${response.status})`);
+  }
+  return response.json();
+}
+
+// ===================== DRAWING ONE CARD =====================
+
+/**
+ * Build one card from the <template> in index.html and fill it with a listing.
+ *
+ * Rule from the project brief: never show data we don't have - but DO say
+ * when something is unknown, so a visitor isn't left wondering whether a
+ * detail is missing or just hidden (decision 32).
+ *   - Manufacturer / Model / Location: the value, or "Not listed" in grey.
+ *   - Off-site has three states (decision 11): "Yes", "No", or "Not recorded"
+ *     for departments whose spreadsheet never tracked it.
+ *   - An empty contact shows "Not listed" plus the department to ask - the
+ *     department is data we DO have, so the visitor still has a next step.
+ * textContent (never innerHTML) is used for every value, so the data is
+ * always displayed as plain text and can never be read as HTML.
+ */
+function createCard(listing) {
+  // cloneNode(true) copies the template's content including everything inside it.
+  const card = cardTemplate.content.firstElementChild.cloneNode(true);
+
+  card.querySelector(".card__department").textContent = listing.department;
+  card.querySelector(".card__name").textContent = listing.name;
+
+  // Quantity badge only when there is more than one unit (merged duplicates).
+  const quantity = card.querySelector(".card__quantity");
+  if (listing.quantity > 1) {
+    quantity.textContent = `${listing.quantity} units`;
+  } else {
+    quantity.remove();
+  }
+
+  // Detail rows: the value, or a grey "Not listed" when it's unknown.
+  for (const field of ["manufacturer", "model", "location"]) {
+    const value = card.querySelector(`[data-field="${field}"]`);
+    if (listing[field]) {
+      value.textContent = listing[field];
+    } else {
+      showMissing(value, "Not listed");
+    }
+  }
+
+  // Off-site: in equipment.json "" means the department never recorded it.
+  const offsite = card.querySelector('[data-field="offsite"]');
+  if (listing.offsite === "Yes") {
+    offsite.textContent = "Yes - kept off campus";
+  } else if (listing.offsite === "No") {
+    offsite.textContent = "No";
+  } else {
+    showMissing(offsite, "Not recorded");
+  }
+
+  // Contact: the person's name, or "Not listed" with a suggestion.
+  const contactName = card.querySelector(".card__contact-name");
+  const contactHint = card.querySelector(".card__contact-hint");
+  if (listing.contact) {
+    contactName.textContent = listing.contact;
+    contactHint.remove();
+  } else {
+    showMissing(contactName, "Not listed");
+    contactHint.textContent = `Ask the ${listing.department} department`;
+  }
+
+  return card;
+}
+
+/** Write an "unknown" message into an element and style it grey, so it can't
+    be mistaken for a real value. */
+function showMissing(element, message) {
+  element.textContent = message;
+  element.classList.add("is-missing");
+}
+
+// ===================== SHOWING RESULTS (WITH PAGING) =====================
+
+/** Replace whatever is on screen with a new set of results, starting at page 1. */
+function showResults(listings) {
+  currentResults = listings;
+  shownCount = 0;
+  resultsList.replaceChildren();   // removes every existing card
+
+  // Nothing matched: show the empty state instead of an empty grid.
+  if (listings.length === 0) {
+    emptyQuery.textContent = currentQuery;
+    emptyScope.textContent = scopeText();
+    emptyState.hidden = false;
+    loadMoreButton.hidden = true;
+    summary.textContent = `No results for “${currentQuery}”${scopeText()}`;
+    return;
+  }
+
+  emptyState.hidden = true;
+  showNextPage();
+}
+
+/** Draw the next PAGE_SIZE cards and update the summary and "Show more" button. */
+function showNextPage() {
+  const nextBatch = currentResults.slice(shownCount, shownCount + PAGE_SIZE);
+
+  // A DocumentFragment collects the new cards off-screen, so the browser
+  // redraws the page once per batch instead of once per card.
+  const fragment = document.createDocumentFragment();
+  for (const listing of nextBatch) {
+    fragment.append(createCard(listing));
+  }
+  resultsList.append(fragment);
+  shownCount += nextBatch.length;
+
+  updateSummary();
+  // Hide the button once every result is on screen.
+  loadMoreButton.hidden = shownCount >= currentResults.length;
+}
+
+/** The line above the cards, e.g. "Showing 24 of 56 results for “microscope”". */
+function updateSummary() {
+  // toLocaleString adds thousands separators: 1406 -> "1,406".
+  const total = currentResults.length.toLocaleString("en-US");
+  const shown = shownCount.toLocaleString("en-US");
+  summary.textContent = currentQuery
+    ? `Showing ${shown} of ${total} results for “${currentQuery}”${scopeText()}`
+    : `Showing ${shown} of ${total} listings${scopeText()}`;
+}
+
+/** " in Bioengineering" (or "" when every department is shown), for messages. */
+function scopeText() {
+  if (selectedDepartments.size === 0) return "";
+  // Listed in the same A-Z order as the buttons, whatever order they were clicked in.
+  return ` in ${departments.filter((d) => selectedDepartments.has(d)).join(" and ")}`;
+}
+
+// ===================== SEARCHING =====================
+
+/** Run a search for whatever is in the search box, then apply the department filter. */
+function runSearch() {
+  // The visitor may type before equipment.json has finished loading; the
+  // search runs as soon as start() finishes, so there's nothing to do yet.
+  if (!search) return;
+
+  // trim() removes spaces at either end, so "  microscope " searches "microscope".
+  currentQuery = searchInput.value.trim();
+
+  // Empty box: browse every listing A-Z. Otherwise: best match first.
+  searchResults = currentQuery === "" ? browseOrder : search(currentQuery);
+  applyFilter();
+}
+
+// ===================== DEPARTMENT FILTER =====================
+
+/**
+ * Narrow searchResults to the selected departments and update everything that
+ * depends on them. Kept separate from runSearch() so a filter click doesn't
+ * re-run the search: the matches are the same, only which ones are shown changes.
+ */
+function applyFilter() {
+  const filtered = selectedDepartments.size === 0
+    ? searchResults
+    : searchResults.filter((listing) => selectedDepartments.has(listing.department));
+
+  updateFilterButtons();
+  updateAddressBar();
+  showResults(filtered);
+  scrollBackToResults();
+}
+
+/**
+ * The search bar stays pinned to the top (decision 46), so a visitor can type
+ * a new search while far down the page. The new results start at the top of
+ * the list - out of sight - so jump back to them. Only when the results area
+ * has scrolled above the screen: otherwise the page would jump on every keystroke.
+ * (html's scroll-padding-top in style.css stops the pinned bar covering them.)
+ */
+function scrollBackToResults() {
+  if (mainArea.getBoundingClientRect().top < 0) {
+    mainArea.scrollIntoView({ block: "start" });
+  }
+}
+
+/**
+ * Create one button per department (plus "All departments"), from the data
+ * itself, so a 4th department in a future spreadsheet appears automatically.
+ * Called once, after the data loads. Counts are filled in by updateFilterButtons().
+ */
+function createFilterButtons() {
+  // "" stands for "All departments" in data-department.
+  for (const department of ["", ...departments]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "filter";
+    button.dataset.department = department;
+
+    const label = document.createElement("span");
+    label.textContent = department || "All departments";
+    const count = document.createElement("span");
+    count.className = "filter__count";
+
+    button.append(label, count);
+    filtersContainer.append(button);
+  }
+}
+
+/**
+ * Refresh each button's count and pressed state.
+ * Counts are matches for the CURRENT search (decision 41), so a visitor sees
+ * where the results are before clicking. aria-pressed tells screen readers
+ * which buttons are switched on, and the CSS uses it for the "on" look.
+ */
+function updateFilterButtons() {
+  // Count the current search's matches per department in one pass.
+  const counts = new Map(departments.map((department) => [department, 0]));
+  for (const listing of searchResults) {
+    counts.set(listing.department, counts.get(listing.department) + 1);
+  }
+
+  for (const button of filtersContainer.querySelectorAll(".filter")) {
+    const department = button.dataset.department;
+    const isAll = department === "";
+    const count = isAll ? searchResults.length : counts.get(department);
+    const pressed = isAll ? selectedDepartments.size === 0 : selectedDepartments.has(department);
+
+    button.querySelector(".filter__count").textContent = count.toLocaleString("en-US");
+    button.setAttribute("aria-pressed", String(pressed));
+    // Dimmed (but still clickable, so a selected one can be switched off) when it has no matches.
+    button.classList.toggle("is-empty", count === 0);
+  }
+}
+
+/** A filter button was clicked: switch that department on/off (or reset to All). */
+function handleFilterClick(event) {
+  // The click may land on the label or count inside the button; closest()
+  // walks up to the button itself.
+  const button = event.target.closest(".filter");
+  if (!button) return;
+
+  const department = button.dataset.department;
+  if (department === "") {
+    selectedDepartments.clear();
+  } else if (selectedDepartments.has(department)) {
+    selectedDepartments.delete(department);
+  } else {
+    selectedDepartments.add(department);
+  }
+  // Every department switched on means the same as "All": reset, so "All" lights up.
+  if (selectedDepartments.size === departments.length) selectedDepartments.clear();
+
+  applyFilter();
+}
+
+// ===================== ADDRESS BAR (?q=…&dept=…) =====================
+
+/**
+ * Write the current search and departments into the address bar, e.g.
+ * ?q=microscope&dept=Bioengineering, so the page can be bookmarked or shared
+ * (decision 42). URLSearchParams handles the encoding ("&" in a department
+ * name becomes %26). replaceState changes the address WITHOUT adding a
+ * history entry - otherwise each keystroke would be one more "Back" click.
+ */
+function updateAddressBar() {
+  const params = new URLSearchParams();
+  if (currentQuery) params.set("q", currentQuery);
+  for (const department of selectedDepartments) params.append("dept", department);
+
+  const queryString = params.toString();
+  history.replaceState(null, "", queryString ? `?${queryString}` : location.pathname);
+}
+
+/** On page load: restore the search and departments from a shared link. */
+function readAddressBar() {
+  const params = new URLSearchParams(location.search);
+  // Only overwrite the box if the link has a search - the visitor may already
+  // have started typing while the data loaded.
+  if (params.has("q")) searchInput.value = params.get("q");
+
+  // getAll: "dept" can appear more than once. Names that aren't a real
+  // department (a typo in a hand-edited link) are ignored, not an error.
+  for (const department of params.getAll("dept")) {
+    if (departments.includes(department)) selectedDepartments.add(department);
+  }
+  if (selectedDepartments.size === departments.length) selectedDepartments.clear();
+}
+
+// ===================== START-UP =====================
+
+/** Load the data, then show every listing (browse-all mode). */
+async function start() {
+  try {
+    allListings = await loadListings();
+  } catch (error) {
+    // Never fail silently: show the explanation from index.html and log the detail.
+    console.error(error);
+    summary.textContent = "";
+    loadError.hidden = false;
+    return;
+  }
+
+  // Browse-all order: alphabetical by name, so the list looks organised
+  // rather than in the order rows happened to sit in the spreadsheets.
+  // localeCompare with sensitivity "base" ignores upper/lower case.
+  browseOrder = [...allListings].sort((a, b) =>
+    a.name.localeCompare(b.name, "en", { sensitivity: "base" })
+  );
+
+  // The departments actually present in the data, A-Z. A Set keeps each name once.
+  departments = [...new Set(allListings.map((listing) => listing.department))].sort();
+  createFilterButtons();
+
+  // Build the search index once; every search after this is fast.
+  search = createSearch(allListings);
+
+  // A shared link (?q=…&dept=…) fills in the box and the filter first.
+  readAddressBar();
+
+  // runSearch() shows everything when the box is empty, or - if the visitor
+  // already typed something while the data was loading - their results.
+  runSearch();
+}
+
+loadMoreButton.addEventListener("click", showNextPage);
+
+// One listener on the container handles every filter button ("event
+// delegation"), including buttons created after this line runs.
+filtersContainer.addEventListener("click", handleFilterClick);
+
+// Example chips: fill the box with the chip's search and run it.
+for (const chip of exampleChips) {
+  chip.addEventListener("click", () => {
+    searchInput.value = chip.dataset.query;
+    runSearch();
+  });
+}
+
+// Search as the visitor types: with 1,406 listings each search takes a few
+// milliseconds, so results can update on every keystroke.
+searchInput.addEventListener("input", runSearch);
+
+// ----- Keyboard shortcuts (decision 46) -----
+
+// "/" from anywhere on the page puts the cursor in the search box - but not
+// while the visitor is typing somewhere else, where "/" is just a character.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+  const typingTarget = event.target.closest("input, textarea, select, [contenteditable]");
+  if (typingTarget) return;
+
+  event.preventDefault();   // otherwise the "/" would be typed into the box
+  // preventScroll: the box is already on screen (pinned). Without it the
+  // browser "scrolls it into view" anyway and the visitor loses their place.
+  searchInput.focus({ preventScroll: true });
+  searchInput.select();     // select the old search, so typing replaces it
+});
+
+// Esc inside the search box clears it and shows every listing again.
+// Browsers differ here (some clear a search box on Esc, some don't), so this
+// makes it the same everywhere.
+searchInput.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && searchInput.value !== "") {
+    event.preventDefault();
+    searchInput.value = "";
+    runSearch();
+  }
+});
+
+// Pressing Enter (or the Search button) submits the form. preventDefault()
+// stops the browser's normal behaviour of reloading the page.
+searchForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  runSearch();
+});
+
+start();

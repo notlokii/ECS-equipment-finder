@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<!--
+  ECS Research Equipment Finder - the only page of the site.
+
+  This file holds the STRUCTURE of the page. The other files:
+    css/style.css            how it looks
+    js/app.js                what it does (loads the data, shows cards, reacts to the visitor)
+    js/search.js             the search logic (shared with tests/run_tests.html)
+    js/search_baseline.js    the first version (Fuse.js), kept only for the before/after tests
+    lib/fuse.min.mjs         Fuse.js 7.5.0 (unmodified copy), used only by search_baseline.js
+    data/clean/equipment.json  the equipment data, built by scripts/build_data.py
+
+  Preview locally (browsers block loading the data from a file opened from disk):
+    python3 -m http.server     then open http://localhost:8000
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Makes the page use the phone's real width instead of a zoomed-out desktop view. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ECS Research Equipment Finder · UT Dallas</title>
+  <meta name="description" content="Search research equipment in the Erik Jonsson School of Engineering and Computer Science at UT Dallas and find who to contact.">
+  <!-- Phone browsers tint their address bar with this colour (UTD green). -->
+  <meta name="theme-color" content="#154734">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- type="module" lets app.js use import/export. Modules also wait for the
+       HTML to finish loading before running, so every element below exists
+       by the time the script looks for it. -->
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- Lets keyboard and screen-reader users jump past the banner. -->
+  <a class="skip-link" href="#main">Skip to results</a>
+
+  <!-- ===================== BANNER =====================
+       Three green blocks that look like one banner:
+         1. the title and introduction (scrolls away),
+         2. the search box (stays pinned to the top while scrolling - decision 46),
+         3. the example searches (scrolls away), with the orange stripe below.
+       The search box can't stay inside block 1: a "sticky" element only sticks
+       while its parent is on screen, so it would scroll away with the title. -->
+  <header class="banner">
+    <div class="container">
+      <p class="banner__eyebrow">The University of Texas at Dallas · Erik Jonsson School of Engineering and Computer Science</p>
+      <h1 class="banner__title">Research Equipment Finder</h1>
+      <p class="banner__lead">Search instruments across ECS labs and see who to contact about each one.</p>
+    </div>
+  </header>
+
+  <div class="searchbar">
+    <div class="container">
+      <!-- role="search" tells assistive technology this is the site's search. -->
+      <form class="search" id="search-form" role="search">
+        <!-- The label is hidden on screen but read aloud by screen readers,
+             because a placeholder alone is not a label. -->
+        <label class="visually-hidden" for="search-input">Search equipment</label>
+        <!-- aria-keyshortcuts tells screen readers that "/" jumps here (app.js). -->
+        <input class="search__input" id="search-input" name="q" type="search"
+               placeholder="Try “electron microscope” or “3D printer”"
+               autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+        <button class="search__button" type="submit">Search</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="banner-examples">
+    <div class="container">
+      <!-- Example searches: one click fills the box and searches (wired up in app.js). -->
+      <div class="examples">
+        <span class="examples__label">Try:</span>
+        <button class="chip" type="button" data-query="electron microscope">electron microscope</button>
+        <button class="chip" type="button" data-query="3D printer">3D printer</button>
+        <button class="chip" type="button" data-query="centrifuge">centrifuge</button>
+        <button class="chip" type="button" data-query="oscilloscope">oscilloscope</button>
+        <button class="chip" type="button" data-query="wind tunnel">wind tunnel</button>
+      </div>
+      <!-- Only on screens with a keyboard (hidden on phones in style.css). -->
+      <p class="shortcut-hint">Press <kbd>/</kbd> to search from anywhere, <kbd>Esc</kbd> to clear.</p>
+    </div>
+  </div>
+
+  <!-- ===================== RESULTS ===================== -->
+  <main class="container" id="main">
+    <div class="toolbar">
+      <!-- Department filter buttons are created by app.js from the data, so
+           they always match the departments (and counts) actually present. -->
+      <div class="filters" id="department-filters" role="group" aria-label="Filter by department"></div>
+
+      <!-- aria-live="polite": screen readers announce "24 results" after each
+           search without the visitor having to look for it. -->
+      <p class="summary" id="result-summary" aria-live="polite">Loading equipment…</p>
+    </div>
+
+    <!-- One card per listing is added here by app.js. -->
+    <ul class="results" id="results"></ul>
+
+    <!-- Shown instead of the cards when a search finds nothing (e.g. "asdfgh"). -->
+    <div class="empty-state" id="empty-state" hidden>
+      <!-- #empty-scope says " in Bioengineering" when a department filter is on,
+           so the visitor knows the filter may be why nothing shows. -->
+      <h2>No equipment matches “<span id="empty-query"></span>”<span id="empty-scope"></span></h2>
+      <p>Try a broader word (e.g. “microscope” instead of a model number), check the spelling, choose “All departments”, or pick one of the example searches above.</p>
+    </div>
+
+    <!-- Shown only if equipment.json can't be loaded, so the page never fails silently. -->
+    <div class="empty-state" id="load-error" hidden>
+      <h2>The equipment list couldn't be loaded</h2>
+      <p>If you opened this file directly from your computer, run <code>python3 -m http.server</code> in the project folder and open <code>http://localhost:8000</code>.</p>
+    </div>
+
+    <!-- Paging: only the first results are drawn; this button draws the next batch. -->
+    <button class="load-more" id="load-more" type="button" hidden>Show more</button>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="footer">
+    <div class="container">
+      <p>Prototype built from ECS departmental equipment lists (Bioengineering, Materials Science &amp; Engineering, Mechanical Engineering). Contact names come from the asset records; “Not listed” means the record has no contact.</p>
+      <p>Not an official UT Dallas website.</p>
+    </div>
+  </footer>
+
+  <!-- ===================== CARD TEMPLATE =====================
+       A <template> is never shown. app.js copies it once per listing and
+       fills in the text. Keeping the card's HTML here (not inside JavaScript
+       strings) means the layout can be read and edited in one place, and
+       filling it with textContent means data is always shown as plain text. -->
+  <template id="card-template">
+    <li class="card">
+      <div class="card__meta">
+        <span class="card__department"></span>
+        <span class="card__quantity"></span>
+      </div>
+      <h2 class="card__name"></h2>
+      <dl class="card__details">
+        <div class="card__row"><dt>Manufacturer</dt><dd data-field="manufacturer"></dd></div>
+        <div class="card__row"><dt>Model</dt><dd data-field="model"></dd></div>
+        <div class="card__row"><dt>Location</dt><dd data-field="location"></dd></div>
+        <div class="card__row"><dt>Off-site</dt><dd data-field="offsite"></dd></div>
+      </dl>
+      <div class="card__contact">
+        <span class="card__contact-label">Contact</span>
+        <span class="card__contact-name"></span>
+        <span class="card__contact-hint"></span>
+      </div>
+    </li>
+  </template>
+</body>
+</html>
