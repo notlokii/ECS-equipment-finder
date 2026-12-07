@@ -209,12 +209,22 @@ ALIASES = {
     "Pau L Rice": "Paul Rice",                              # misplaced comma in raw "Pau,l Rice"
     "Stuart CogaN": "Stuart Cogan",                         # capitalisation typo; "Stuart,Cogan" also in data
 
-    # --- NOT resolved - left as the automatic rules produce them --------------
-    #   "Dong Qian" / "Qian Dong"   - Gemini: NOT FOUND
-    #   "Jones Kyle" / "Kyle Jones" - Gemini: NOT FOUND
-    #   "Li You" / "You Li"         - Gemini answered "You Li", but its URL slug is
-    #                                 ".../li-you/" (first-last pattern) -> conflict.
-    #                                 Open be.utdallas.edu/people/faculty/li-you/ and decide.
+    # --- Chosen without an official source: UNVERIFIED ------------------------
+    # Raw data is split 4 rows "Jones,Kyle" vs 4 rows "JONES,KYLE", and no UTD
+    # page was found (Gemini + manual search, 2026-12-06). "Kyle" is a common
+    # given name and "Jones" a common family name, and this matches what the
+    # ALL-CAPS rule produces. Chosen so the person isn't split in two on the site.
+    "Jones Kyle": "Kyle Jones",
+
+    # --- Checked by hand on the official page --------------------------------
+    # Gemini answered "You Li" but cited a ".../li-you/" URL, so I opened the
+    # page myself (2026-12-06): it shows "You Li".
+    "Li You": "You Li",                             # be.utdallas.edu/people/faculty/li-you/
+
+    # --- Decided by me (2026-12-06) -------------------------------------------
+    # Raw "Dong,Qian" (1 row) vs "DONG,QIAN" (1 row); Gemini found no page.
+    # TODO (me): note how I confirmed the order in DECISIONS.md.
+    "Qian Dong": "Dong Qian",
 }
 
 
@@ -786,6 +796,35 @@ def check_contacts_trace_to_source(records, listings):
     return not problems, detail
 
 
+def check_no_person_split(records):
+    """
+    No person may appear under two display names, e.g. "Baowei Fei" AND
+    "Fei Baowei", or "Stuart Cogan" AND "Stuart CogaN".
+
+    Why this check exists: check_contacts_trace_to_source() only confirms the
+    code agrees with its OWN name rule - so if the rule is wrong (e.g. it
+    assumes Title-Case names are always First,Last), that check still passes.
+    This check doesn't use the rule at all: it looks only at the names in
+    equipment.json and groups them by their words, ignoring order and case.
+    A search for one spelling would miss the person's other listings, so every
+    group must be resolved in ALIASES (by checking the correct order by hand).
+    """
+    variants = {}
+    for record in records:
+        name = record["contact"]
+        if name:
+            # sorted + lowercased words: "Fei Baowei" and "baowei fei" -> ("baowei", "fei")
+            key = tuple(sorted(name.lower().split()))
+            variants.setdefault(key, set()).add(name)
+
+    split = [sorted(names) for names in variants.values() if len(names) > 1]
+    detail = f"{len(variants)} people checked; split across 2+ names: {len(split)}"
+    if split:
+        detail += " -> " + "; ".join(" / ".join(names) for names in sorted(split))
+        detail += "  (fix: add the wrong form to ALIASES after checking the UTD directory)"
+    return not split, detail
+
+
 def check_no_serials_published(records, listings):
     """
     No serial number may appear anywhere in equipment.json (Decision B:
@@ -820,6 +859,7 @@ def run_checks(json_path, listings, rows_loaded):
     checks = [
         ("No rows lost (quantities add up to every source row)", check_no_rows_lost(records, rows_loaded)),
         ("Every contact traces back to a raw name in the source", check_contacts_trace_to_source(records, listings)),
+        ("No person appears under two display names", check_no_person_split(records)),
         ("No serial numbers published in equipment.json", check_no_serials_published(records, listings)),
     ]
 

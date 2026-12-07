@@ -34,8 +34,8 @@ Columns left out of the dataset:
 
 Fields a department never recorded (left empty, not guessed):
 
-- `model`: Materials Science & Engineering
 - `offsite`: Materials Science & Engineering, Mechanical Engineering
+- `model`: Materials Science & Engineering
 
 ## Unknown values per field
 
@@ -131,6 +131,6 @@ Evidence: 9 merged Materials Science listings contain 25 rows with a readable se
 
 ## Contact names
 
-- Raw spellings: 284 -> display names: 225
-- Hand-checked fixes applied (ALIASES): 42
+- Raw spellings: 284 -> display names: 222
+- Hand-checked fixes applied (ALIASES): 45
 - ALL-CAPS "LAST,FIRST" names are flipped; other names keep their order. Names whose order can't be inferred are printed by the script for manual review.

@@ -1,0 +1,94 @@
+# ECS Equipment Finder
+
+A prototype website that helps external visitors, such as industry partners and prospective collaborators, search research equipment in UT Dallas's Erik Jonsson School of Engineering and Computer Science (ECS), and see who manages each item.
+
+Visitors type keywords (e.g. "electron microscope", "3D printing") and get matching equipment, with the faculty member or custodian to contact for each item.
+
+> **Status:** the data pipeline is complete and verified. The website (search page) is the next step. TODO: update this README when it's built.
+
+---
+
+## Repository layout
+
+```
+data/raw/                      original Excel workbooks (not committed: internal data)
+data/clean/equipment.json      cleaned dataset the website loads (generated)
+data/clean/data_quality_report.md   what was cleaned, merged and dropped, with counts (generated)
+scripts/audit_data.py          read-only audit of the raw workbooks
+scripts/build_data.py          cleaning pipeline: raw workbooks -> equipment.json + report
+DECISIONS.md                   every design decision: options, choice, why, trade-off, verification
+PROMPT_LOG.md                  every use of AI tools: goal, output, my changes, verification
+```
+
+## How to run
+
+Requires Python 3 with pandas and openpyxl:
+
+```bash
+python3 -m pip install pandas openpyxl
+
+python3 scripts/audit_data.py    # read-only report on the raw workbooks
+python3 scripts/build_data.py    # builds data/clean/equipment.json and the quality report
+```
+
+Put the three workbooks in `data/raw/` first. `build_data.py` never modifies them. It ends with built-in checks and exits with an error if any check fails.
+
+---
+
+## The data
+
+Three workbooks, one per department, with 1,553 rows in total:
+
+| Department | Rows in | Listings out |
+|---|---|---|
+| Bioengineering | 546 | 522 |
+| Materials Science & Engineering | 432 | 409 |
+| Mechanical Engineering | 575 | 475 |
+| **Total** | **1,553** | **1,406** |
+
+### How the sheets were combined
+Each department names its columns differently. The pipeline maps them into one shared format: **name, manufacturer, model, contact, location, department, offsite**.
+- "Owner" (Materials Science) and "Custodian" (the other two) both become **contact**. This is the step that makes the sheets combinable.
+- Columns a sheet doesn't have stay **empty, not guessed**. Materials Science has no Model column; only Bioengineering records Offsite.
+- Internal columns (Acquisition Date, Profile Id, Dept Unit, Area Id, Area Descr) are left out, each with a written reason. Serial numbers are kept internally only, as evidence for the report, and are never published.
+- Every row is tagged with its source file and Excel row number, so any listing can be traced back to the original cell.
+
+### How inconsistent and missing data was handled
+- **Unknown values:** blank cells, single-space cells, the "Required" placeholder (including typos like "Requied" and "RequiredFrom User"), "NA" and "N/A" all become one empty value. The website shows them as "Not listed".
+- **Whitespace and stray quotes** are cleaned, so identical items are recognised as identical.
+- **Contact names** are written in at least five formats ("First,Last", "LAST,FIRST", lowercase, "Last,First Middle", typos). The pipeline standardizes them to "First Last" and prints every name it can't settle for manual review. 45 hand-checked fixes are applied, most backed by an official UTD page, so **284 raw spellings become 222 people, each shown under exactly one name**.
+- **Duplicate rows** are multiple physical units of the same item, not errors. Serial numbers confirm this: in the merged Materials Science listings, 25 rows have readable serials and all are different. Rows identical in every public field become one listing with a **quantity**. 70 listings were merged from 217 rows, and every merged row is listed by its Excel row number.
+- **Nothing is silently dropped.** Every dropped column, blanked value and merged row is printed by the script and summarized in `data/clean/data_quality_report.md`.
+
+How much is unknown after cleaning:
+
+| Field | Unknown rows | Why |
+|---|---|---|
+| contact | 669 | blank in the source |
+| model | 664 | 432 never recorded (Materials Science has no Model column), 232 blank or placeholder |
+| manufacturer | 431 | blank or placeholder |
+| offsite | 1,007 | never recorded by two departments (shown as "Not recorded", not "No") |
+
+### How the output is verified
+`build_data.py` ends with four checks against the `equipment.json` file it wrote:
+1. **No rows lost:** the quantities add up to 1,553, the row count from the independent audit.
+2. **Every contact traces to the source:** raw names are re-read directly from Excel.
+3. **No person appears under two display names:** this check uses only the output, not the name rule. It was added after an independent rebuild showed the previous checks couldn't catch split names.
+4. **No serial numbers are published.**
+
+Each check was tested by deliberately breaking the output and confirming that it fails.
+
+### How results are made relevant
+TODO: describe the website's search (matching, ranking, typos such as "Mircoscope"/"Osilloscope", truncated descriptions) once it's built.
+
+---
+
+## Use of AI tools
+
+Claude Code and Gemini were used throughout. Every use is logged in [PROMPT_LOG.md](PROMPT_LOG.md), including mistakes the AI made and how they were caught. Every design decision is in [DECISIONS.md](DECISIONS.md). AI output was verified by running the code, by tests that break the output on purpose, by an independent rebuild of the pipeline, and by checking AI-cited sources by hand.
+
+## Known limitations
+- 11 reordered contact names and one chosen order (Kyle Jones) have no official source yet; they're labelled UNVERIFIED in `scripts/build_data.py`.
+- Spelling variants of the same person that aren't simple reorderings (e.g. Steven/Stephen Levene) are only fixed if spotted by hand.
+- Equipment descriptions are truncated at about 30 characters in the source data.
+- TODO: website limitations.
