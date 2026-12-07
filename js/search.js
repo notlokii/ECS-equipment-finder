@@ -1,6 +1,9 @@
 /*
   search.js - the search the website uses.
 
+  Used by js/app.js (the website) and tests/run_tests.js (the search tests).
+  It has no dependencies: plain JavaScript, no library.
+
   Public interface (the same as js/search_baseline.js, so the test page can run both):
     const search = createSearch(listings);   // build the index once
     search("electron microscope")            // -> listings, best match first
@@ -8,7 +11,7 @@
   WHY NOT JUST FUSE.JS?
   The baseline (Fuse.js with default settings) compares letters, not words.
   The tests in tests/test_queries.md showed what that costs:
-    - "TEM" matched "sysTEM" and "TEMperature" (78 wrong results),
+    - "TEM" matched "sysTEM" and "TEMperature" (609 results, none of them a TEM),
     - "SEM" matched "asSEMbly", "wind" matched "WINDow",
     - "asdfgh" returned 33 random results instead of "no results",
     - "XRD" found nothing, because the data only says "X-ray Diffraction".
@@ -78,8 +81,8 @@ const SPELLING_FIXES = [
   ["osilloscop", "oscilloscop"], // 2 listings, "Osilloscope Mixed Signal" (x8 and x5)
 ];
 
-// Abbreviations and terms that never appear in the data the way visitors
-// type them. Each alternative is a phrase: ALL its words must match.
+// Words visitors type that the data writes differently, or not at all
+// (e.g. "XRD"). Each alternative is a phrase: ALL its words must match.
 //   key   = what the visitor might type
 //   value = other ways the same thing is written in the data
 const SYNONYMS = {
@@ -167,8 +170,10 @@ function compareWords(queryWord, word, isFragment) {
 
 /**
  * True if `a` can be turned into `b` with at most `maxEdits` single-letter
- * changes (Levenshtein distance). Standard dynamic-programming method: row j
- * holds the cost of turning the first i letters of a into the first j of b.
+ * changes (Levenshtein distance). Standard dynamic-programming method: it
+ * works through `a` one letter at a time, keeping one row of numbers where
+ * position j = the fewest edits that turn the letters of `a` seen so far into
+ * the first j letters of `b`. Only two rows are kept, so memory stays small.
  */
 function isWithinEdits(a, b, maxEdits) {
   // Quick exit: if the lengths differ by more than maxEdits, it can't match.

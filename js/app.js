@@ -1,15 +1,19 @@
 /*
   app.js - what the page DOES: loads the equipment data, shows the cards and
-  reacts to the visitor (search box, example chips, department filter, paging).
+  reacts to the visitor (search box, example chips, department filter, paging,
+  shareable links, keyboard shortcuts).
 
-  It is an ES module (loaded with <script type="module"> in index.html), so it
-  can import the search logic from search.js.
+  How it connects to the other files:
+    index.html                 has the elements this file looks up by id, and the card <template>
+    js/search.js               does the actual searching (imported below)
+    data/clean/equipment.json  the listings, built by scripts/build_data.py
+  It is an ES module (loaded with <script type="module"> in index.html), which
+  is what allows the `import` line below.
 
-  Built up section by section:
-    Section 4 - load equipment.json and draw the cards (browse all + paging)
-    Section 5 - connect the search box to search.js
-    Section 7 - department filter, example chips, ?q=&dept= in the address bar
-    Section 9 - keyboard shortcuts (/ and Esc), scroll back to the results  <- this version
+  Sections of this file, top to bottom:
+    settings -> page elements -> state -> loading the data -> drawing a card ->
+    showing results (with paging) -> searching -> department filter ->
+    address bar -> start-up -> event listeners (clicks, typing, keyboard)
 
   How one update flows (every search, filter click or chip click):
     runSearch()    search box -> searchResults (every department)
@@ -82,9 +86,9 @@ async function loadListings() {
 /**
  * Build one card from the <template> in index.html and fill it with a listing.
  *
- * Rule from the project brief: never show data we don't have - but DO say
- * when something is unknown, so a visitor isn't left wondering whether a
- * detail is missing or just hidden (decision 32).
+ * Rule for the cards (decisions 28 and 32): never invent data we don't have -
+ * but DO say when something is unknown, so a visitor isn't left wondering
+ * whether a detail is missing or just hidden.
  *   - Manufacturer / Model / Location: the value, or "Not listed" in grey.
  *   - Off-site has three states (decision 11): "Yes", "No", or "Not recorded"
  *     for departments whose spreadsheet never tracked it.
@@ -189,7 +193,7 @@ function showNextPage() {
   loadMoreButton.hidden = shownCount >= currentResults.length;
 }
 
-/** The line above the cards, e.g. "Showing 24 of 56 results for “microscope”". */
+/** The line above the cards, e.g. "Showing 24 of 62 results for “microscope”". */
 function updateSummary() {
   // toLocaleString adds thousands separators: 1406 -> "1,406".
   const total = currentResults.length.toLocaleString("en-US");
@@ -297,7 +301,8 @@ function updateFilterButtons() {
 
     button.querySelector(".filter__count").textContent = count.toLocaleString("en-US");
     button.setAttribute("aria-pressed", String(pressed));
-    // Dimmed (but still clickable, so a selected one can be switched off) when it has no matches.
+    // No matches: greyed out with a dashed border (style.css), but still
+    // clickable, so a department that is switched on can be switched off.
     button.classList.toggle("is-empty", count === 0);
   }
 }
@@ -358,7 +363,11 @@ function readAddressBar() {
 
 // ===================== START-UP =====================
 
-/** Load the data, then show every listing (browse-all mode). */
+/**
+ * Runs once when the page opens: load the data, build the filter buttons and
+ * the search index, restore any search from a shared link, then show results
+ * (every listing A-Z, or the shared link's search).
+ */
 async function start() {
   try {
     allListings = await loadListings();

@@ -383,3 +383,19 @@ The data source for the website is decision 19: equipment.json is committed and 
 - **Why:** A helps most on phones and long result lists and needs almost no JavaScript; C is about 15 lines. B is the most work to make accessible (arrow keys, screen-reader announcements), so it waits until the core site is finished.
 - **Trade-off:** A takes about 70px of screen height while scrolling. C's `/` is a single-key shortcut, which WCAG 2.1.4 discourages (a speech-input user could trigger it by accident); here it only moves the cursor to the search box, the same as on GitHub and YouTube, so the harm is small.
 - **How I verified it:** TODO
+
+### 47. The audit counts "NA" text as missing
+- **Decision:** What to do now that the comments pass found that `audit_data.py` (pandas default settings) counts 10 cells containing the text "NA"/"N/A" as missing (Model 2 + 3, Serial 5)
+- **Options considered:** (A) leave the code and document the behaviour in its comments; (B) read cells as literal text, like `build_data.py`, and update the earlier logged counts
+- **Chose:** A
+- **Why:** The audit is a snapshot of what I saw before cleaning, and its numbers are already quoted in earlier entries. The website data is unaffected: `build_data.py` reads every cell as literal text and handles "NA" on purpose (decision 10).
+- **Trade-off:** The audit's missing counts for Model and Serial are 10 higher than the truly empty cells; anyone comparing the two scripts' numbers needs the comment in `count_missing()`
+- **How I verified it:** TODO
+
+### 48. Finger-sized tap targets on touch screens
+- **Decision:** How big buttons must be on touch screens
+- **Options considered:** (A) keep the sizes from Section 8; (B) at least 44px tall on touch screens only (`@media (pointer: coarse)`), for example chips, filter buttons, the search box and button, "Show more"
+- **Chose:** B (part of the mobile check I asked for)
+- **Why:** Measured at 375px: chips were 34px, filters 35px, search box and button 43px, below Apple's 44px minimum (Google: 48dp), so they're easy to miss or mis-tap. `pointer: coarse` targets fingers rather than screen width, so tablets get it too and desktop mice are unaffected.
+- **Trade-off:** Taller buttons push the first result card down: 608 → 655px at 375px wide, 733 → 798px at 320px (screen height 812px). Left for after the phone test (see PROMPT_LOG #13).
+- **How I verified it:** TODO

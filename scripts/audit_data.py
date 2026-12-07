@@ -12,7 +12,11 @@ WHAT IT DOES
 READ-ONLY
     This script never modifies, saves, renames, or moves anything in data/raw/.
     It only reads the workbooks and prints a report to the terminal.
-    Its output is what informs the cleaning rules in build_data.py.
+
+HOW IT CONNECTS
+    Its output informed the cleaning rules in build_data.py, and its total row
+    count (546 + 432 + 575 = 1,553) is build_data.py's EXPECTED_SOURCE_ROWS:
+    an independent count the cleaned data is checked against.
 
 HOW TO RUN (works from any folder)
     python3 scripts/audit_data.py
@@ -44,7 +48,9 @@ def count_missing(df):
     SECTION 3 - Count missing values in each column of one sheet.
 
     A cell counts as missing if EITHER:
-      - it is truly empty (pandas reads it as NaN), OR
+      - pandas read it as NaN: truly empty cells, but ALSO cells containing
+        text such as "NA" or "N/A", because main() reads the sheets with
+        pandas' default settings (10 such cells: 5 Model, 5 Serial), OR
       - it contains only whitespace, e.g. " " (our sheets use this as a
         fake blank, so a plain NaN count would under-report).
 
@@ -62,7 +68,8 @@ def count_required(df):
     "Required" means the value is unknown. Matches it in any capitalization
     ("Required", "REQUIRED", "required"), ignoring surrounding spaces.
     Only exact matches are counted: corrupted variants such as "REQUIRED142"
-    or "RequiredFrom User" are NOT counted here.
+    or "RequiredFrom User" are NOT counted here. (build_data.py catches them
+    with its PLACEHOLDER_PATTERN.)
 
     Input:   df - the DataFrame for one sheet (not modified)
     Returns: a pandas Series mapping column name -> number of "Required" cells
@@ -121,6 +128,9 @@ def main():
         xls = pd.ExcelFile(file)
 
         for sheet_name in xls.sheet_names:
+            # Default settings: empty cells AND text like "NA" become NaN
+            # (see count_missing). build_data.py reads every cell as literal
+            # text instead, so it can decide what "NA" means itself.
             df = xls.parse(sheet_name)
 
             print(f"\n{file.name} - {sheet_name}")

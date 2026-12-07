@@ -121,3 +121,39 @@ Where an AI tool made a mistake, the entry says so.
 - **What AI produced:** Diagnosis with the `gh` CLI: the repo was public and Pages was configured correctly (`main`, root), but no build had ever run, because Pages was enabled *after* the last push, so nothing triggered one. Requested a build (`POST /pages/builds`); the deploy finished in 29 seconds and the site returned HTTP 200. Then ran every check against the live URL: all 9 files served correctly; `data/raw/` and `CLAUDE.local.md` return 404; live search tests 7/15 → 14/15; all 5 links and all 13 interaction steps match the local results.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #12: Comments pass across all code files (2026-12-07)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Make every file I may be asked about readable by a new student: a header saying what the file is for and how it connects to the others; comments that explain WHY; no stale comments or finished TODOs. Checks: **no code logic changed** (proved, not assumed); search tests still 14/15; any real bug reported to me, not fixed.
+- **Prompt (summary):** Asked for a comments-only pass over index.html, css/style.css, js/app.js, js/search.js, js/search_baseline.js, tests/run_tests.js, scripts/audit_data.py and scripts/build_data.py, with a list of changes per file.
+- **What AI produced:**
+  - 34 comment edits in 8 files. Main fixes:
+    - stale descriptions (the banner gradient direction; "Dimmed" filter buttons; the start-up description; build_data's "Check" step listing 2 of its 4 checks);
+    - wrong numbers (the baseline TEM run said "78 wrong results", but the run returned 609; an example of 56 microscope results, which is now 62);
+    - an inaccurate rule-3 example in run_tests.js; a garbled `"é"` example in build_data.py;
+    - "Decision B" / "see DECISIONS.md" replaced with decision numbers;
+    - a header "how it connects" note in every file.
+  - Checked the facts behind new comments before writing them: search takes 1.4–5 ms; no raw contact cell has double spaces or a leading quote.
+  - Proof that no code changed: Python syntax trees identical before/after (docstrings ignored); JS/CSS/HTML identical with comments stripped; `node --check` passes.
+  - Search tests re-run in headless Chrome: still 7/15 baseline, **14/15** improved, same per-query results.
+  - **Found, not fixed (my decision):** `audit_data.py` reads sheets with pandas defaults, so its "missing values" counts include 10 cells that contain the text "NA"/"N/A" (Model 2 + 3, Serial 5). The comment now describes this accurately; the code is unchanged.
+  - Left open on purpose: the 2 "TODO (me)" notes in build_data.py (checking the Gemini URLs; how Dong Qian's order was confirmed). DECISIONS 24 still has TODOs.
+- **What I changed and why:** TODO
+- **How I verified:** TODO
+
+## #13: Mobile check at phone widths (2026-12-07)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Review the site at 375px (iPhone) for common mobile problems: text overflow, cards wider than the screen, tap targets under ~44px, the banner wrapping badly, the search box and chips at small widths, sideways scrolling. Fix only small layout issues; give me a checklist to run on my real phone against the live site.
+- **Prompt (summary):** Asked Claude Code to split the mobile check: it measures in an emulated phone, I test on a real one.
+- **What AI produced:**
+  - An audit script that drives headless Chrome through its DevTools protocol, emulating a touch phone at 375px and 320px. It draws all 1,406 cards and measures every one.
+  - Results: no sideways scrolling, nothing outside the screen, no text overflow in any card; search text 16px (no iPhone zoom).
+  - Problems found:
+    1. tap targets 34–43px tall (fixed, decision 48);
+    2. the search placeholder needs 300px but gets 178px (375) / 123px (320), so it is cut off;
+    3. the first result card starts low (655px of 812 at 375 after the fix).
+    2 and 3 are left for me to decide after the phone test.
+  - The local web server was blocked by a permission check this time, so the audit ran on the live site with the local `style.css` injected into the page (the live site was identical apart from comments). Re-run after the fix: all targets ≥ 44px, except the keyboard-only skip link (40px).
+- **Phone checklist results (me):** TODO
+- **What I changed and why:** TODO
+- **How I verified:** TODO

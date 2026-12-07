@@ -2,7 +2,8 @@
   search_baseline.js - the BASELINE search: Fuse.js with its default settings.
 
   Kept only so tests/run_tests.html can show the "before" numbers next to the
-  improved search (js/search.js). The website itself uses js/search.js.
+  improved search (js/search.js) - decision 38. The website itself never
+  loads this file.
 
   Public interface (same as js/search.js):
     const search = createSearch(listings);

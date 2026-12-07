@@ -1,10 +1,14 @@
 /*
   style.css - how the Research Equipment Finder looks.
 
+  Used by index.html. Class names follow the HTML: .card__name is the "name"
+  part of a .card. Elements created by js/app.js (cards, filter buttons) use
+  the same class names, so they are styled here too.
+
   Order of this file (top to bottom = general to specific):
-    design tokens -> base -> accessibility helpers -> banner (search box,
-    example chips) -> filters and summary -> cards -> paging, empty state,
-    footer -> phone layout -> reduced motion.
+    design tokens -> base -> accessibility helpers -> banner (title, pinned
+    search bar, example chips) -> filters and summary -> cards -> paging,
+    empty state, footer -> phone layout -> touch screens -> reduced motion.
 
   Accessibility rules this file follows (checked with the WCAG contrast
   formula, see DECISIONS.md):
@@ -21,7 +25,7 @@
   --utd-orange: #E87500;
   --utd-orange-light: #F58A1F;  /* hover shade of the orange button */
   --utd-green: #154734;
-  --utd-green-dark: #0E3324;    /* darker shade for the bottom of the banner */
+  --utd-green-dark: #0E3324;    /* darker shade at the top of the banner's gradient */
   --ink: #1B1F1D;               /* main text: near-black, softer than pure black */
   --ink-muted: #5B635F;         /* secondary text (5.7:1 on the page background) */
   --surface: #FFFFFF;           /* cards */
@@ -255,6 +259,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 4px;
 }
+
 /* ===================== FILTERS AND SUMMARY ===================== */
 .toolbar { padding: 1.5rem 0 1rem; }
 
@@ -456,7 +461,8 @@ body {
 
 /* ===================== PHONES =====================
    600px and narrower. The card grid already drops to one column by itself
-   (auto-fill); this only tightens spacing so more fits on a small screen. */
+   (auto-fill). These rules tighten spacing so more fits on a small screen,
+   make the pinned search bar shorter, and hide the keyboard-shortcut hint. */
 @media (max-width: 600px) {
   :root { --searchbar-height: 4.1rem; }
   .banner { padding: 1.75rem 0 0.9rem; }
@@ -472,9 +478,25 @@ body {
   .card__row dt { flex-basis: 5.75rem; }
 }
 
-/* Touch-only devices (any size) have no keyboard shortcuts either. */
+/* ===================== TOUCH SCREENS =====================
+   Phones AND tablets, whatever their width - so these use what the device
+   is controlled with, not how wide it is. */
+
+/* No keyboard, so no keyboard shortcuts to advertise. */
 @media (hover: none) {
   .shortcut-hint { display: none; }
+}
+
+/* (pointer: coarse) = controlled by a finger, not a mouse. A fingertip needs
+   a bigger target: 44px is Apple's minimum (Google's is 48dp). Measured at
+   375px before this rule: example chips 34px tall, filter buttons 35px,
+   search box and Search button 43px - too easy to miss or mis-tap. */
+@media (pointer: coarse) {
+  .chip,
+  .filter,
+  .search__input,
+  .search__button,
+  .load-more { min-height: 44px; }
 }
 
 /* ===================== REDUCED MOTION =====================

@@ -4,8 +4,9 @@
     Baseline - js/search_baseline.js (Fuse.js, default settings)
     Improved - js/search.js (the search the website uses)
 
-  Open tests/run_tests.html through the local server:
-    python3 -m http.server   then   http://localhost:8000/tests/run_tests.html
+  Loaded by tests/run_tests.html. Open that page through a web server:
+    live:   https://notlokii.github.io/ECS-equipment-finder/tests/run_tests.html
+    local:  python3 -m http.server   then   http://localhost:8000/tests/run_tests.html
 
   Scoring (from test_queries.md):
     A query PASSES only if
@@ -14,7 +15,7 @@
       3. at least 80% of the top K results are "should return" listings,
          where K = the smaller of 10 and the number of expected listings.
          (Rule 3 was added after the first baseline run: without it, "FEI"
-         passed while its top 10 were all unrelated vacuum pumps.)
+         passed even though none of its top 10 results were relevant.)
     Special cases: "asdfgh" must return 0 results; "TEM" has nothing it
     should return, so only rule 2 applies.
 
@@ -189,10 +190,10 @@ function explain(r) {
   return parts.join(" | ") || "OK";
 }
 
-/** "2 / 3 (67%)" - the rule 3 numbers, or "-" when there is nothing to judge. */
+/** The rule 3 numbers, e.g. "2 / 3" (2 of the top 3 relevant), or "-" when there is nothing to judge. */
 const topText = (r) => (r.topPrecision === null ? "-" : `${r.relevantInTopK} / ${r.k}`);
 
-/** One summary line, e.g. "8 / 15 passed · mean recall 87%". */
+/** One summary line, e.g. "7 / 15 passed · mean recall 87%". */
 function summarize(rows) {
   const passed = rows.filter((r) => r.status === "PASS").length;
   const recalls = rows.map((r) => r.recall).filter((x) => x !== null);
@@ -247,6 +248,7 @@ function render(baselineRows, improvedRows) {
 
 // ===================== START =====================
 
+/** Load the data once, run all 15 tests against both searches, draw the results. */
 async function start() {
   const response = await fetch(DATA_URL);
   if (!response.ok) throw new Error(`Could not load ${DATA_URL} (HTTP ${response.status})`);

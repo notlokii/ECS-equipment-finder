@@ -6,7 +6,9 @@ INPUT
     data/raw/*.xlsx   3 workbooks, one per department. Only read, never modified.
 
 OUTPUT
-    data/clean/equipment.json           one object per equipment listing
+    data/clean/equipment.json           one object per equipment listing; loaded
+                                        by the website (js/app.js) and the
+                                        search tests (tests/run_tests.js)
     data/clean/data_quality_report.md   what was cleaned and merged, with counts
 
 PIPELINE (each section below is one step, run in this order)
@@ -16,7 +18,8 @@ PIPELINE (each section below is one step, run in this order)
     4. Names   put contact names into one "First Last" format
     5. Merge   combine identical rows into one listing with a quantity
     6. Write   save equipment.json and the data-quality report
-    7. Check   verify no rows were lost and every contact traces to the source
+    7. Check   4 checks on the written file: no rows lost, every contact traces
+               to the source, no person under two names, no serials published
 
 HOW TO RUN (works from any folder)
     python3 scripts/build_data.py
@@ -60,7 +63,7 @@ SHARED_COLUMNS = ["name", "manufacturer", "model", "contact", "location", "depar
 # NEVER written to equipment.json (the website). "serial" holds Materials
 # Science's serial numbers: they're internal inventory details, so they're not
 # published, but they are used as evidence that merged duplicate rows really
-# are separate physical units - see DECISIONS.md.
+# are separate physical units - see decision 7 in DECISIONS.md.
 INTERNAL_COLUMNS = ["serial"]
 
 # Provenance columns travel alongside the shared ones so every row stays
@@ -131,14 +134,14 @@ PLACEHOLDER_PATTERN = r"^requi"
 # Other exact values to treat as unknown (written in UPPERCASE, because values
 # are uppercased before comparing, so "NA", "na" and "Na" all match).
 # "NA" (5 models, 4 serials) and "N/A" (1 serial) mean "not available", not a
-# real model or serial - see DECISIONS.md.
+# real model or serial - see decision 10 in DECISIONS.md.
 OTHER_UNKNOWN_VALUES = {"NA", "N/A"}
 
 # How the Offsite flag is shown on the website. In the source data, blank
 # means the item is on campus and "Y" means it is kept off-site.
 # Only applied to sheets that actually HAVE an Offsite column. Departments
 # that never recorded it stay empty ("not recorded"), because writing "No"
-# would claim something the data doesn't say - see DECISIONS.md.
+# would claim something the data doesn't say - see decision 11 in DECISIONS.md.
 OFFSITE_LABELS = {"": "No", "Y": "Yes"}
 
 # Hand-checked name fixes, applied AFTER the automatic rules in Section 4.
@@ -474,8 +477,10 @@ def standardize_contacts(equipment):
     Returns: a copy with contact standardized and a new contact_raw column
     """
     named = equipment.copy()
-    # Section 3 only stripped spaces from contacts (none had extra spaces in
-    # the data), so this is the exact text from the Excel cell.
+    # Section 3 trims spaces, collapses double spaces and removes leading quote
+    # marks - but no contact cell had double spaces or a leading quote, so this
+    # is the exact (trimmed) text from the Excel cell. Section 7's
+    # check_contacts_trace_to_source() would fail if that ever stopped being true.
     named["contact_raw"] = named["contact"]
     named["contact"] = named["contact_raw"].map(standardize_name)
     return named
@@ -606,7 +611,7 @@ def write_equipment_json(listings, path):
 
     # indent=2 makes the file readable by a person (and its git diffs useful).
     # ensure_ascii=False keeps characters like "é" as they are instead of
-    # turning them into codes like "é".
+    # turning them into escape codes like "\u00e9".
     with open(path, "w", encoding="utf-8") as f:
         json.dump(records, f, indent=2, ensure_ascii=False)
 
@@ -704,7 +709,7 @@ def write_quality_report(named, listings, not_recorded, path):
         "",
     ]
 
-    # Evidence that merged rows are separate physical units (Decision: serials
+    # Evidence that merged rows are separate physical units (decision 7: serials
     # are kept internally only for this). Only readable serials are counted.
     with_serials = merged[merged["serials"].map(len) > 0]
     serial_rows = int(with_serials["serials"].map(len).sum())
@@ -827,7 +832,7 @@ def check_no_person_split(records):
 
 def check_no_serials_published(records, listings):
     """
-    No serial number may appear anywhere in equipment.json (Decision B:
+    No serial number may appear anywhere in equipment.json (decision 7:
     serials are internal evidence only). Checks both that no field is called
     serial(s) and that no text value equals a known serial number.
     """

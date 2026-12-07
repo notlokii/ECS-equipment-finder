@@ -9,7 +9,10 @@
     js/search_baseline.js    the first version (Fuse.js), kept only for the before/after tests
     lib/fuse.min.mjs         Fuse.js 7.5.0 (unmodified copy), used only by search_baseline.js
     data/clean/equipment.json  the equipment data, built by scripts/build_data.py
+    tests/run_tests.html     runs the search tests against search.js and search_baseline.js
 
+  Live site: https://notlokii.github.io/ECS-equipment-finder/ (GitHub Pages serves
+  these files exactly as they are - there is no build step).
   Preview locally (browsers block loading the data from a file opened from disk):
     python3 -m http.server     then open http://localhost:8000
 -->
@@ -74,7 +77,7 @@
         <button class="chip" type="button" data-query="oscilloscope">oscilloscope</button>
         <button class="chip" type="button" data-query="wind tunnel">wind tunnel</button>
       </div>
-      <!-- Only on screens with a keyboard (hidden on phones in style.css). -->
+      <!-- Only useful with a keyboard, so style.css hides it on phones and touch screens. -->
       <p class="shortcut-hint">Press <kbd>/</kbd> to search from anywhere, <kbd>Esc</kbd> to clear.</p>
     </div>
   </div>
