@@ -4,7 +4,9 @@ A prototype website that helps external visitors, such as industry partners and 
 
 Visitors type keywords (e.g. "electron microscope", "3D printing") and get matching equipment, with the faculty member or custodian to contact for each item.
 
-> **Status:** the data pipeline is complete and verified. The website (search page) is the next step. TODO: update this README when it's built.
+**Live site:** https://notlokii.github.io/ECS-equipment-finder/ (GitHub Pages)
+
+> **Status:** the data pipeline and the website are complete. Search quality is measured with 15 test queries: **14/15 pass** (up from 7/15 for an off-the-shelf fuzzy search).
 
 ---
 
@@ -16,6 +18,14 @@ data/clean/equipment.json      cleaned dataset the website loads (generated)
 data/clean/data_quality_report.md   what was cleaned, merged and dropped, with counts (generated)
 scripts/audit_data.py          read-only audit of the raw workbooks
 scripts/build_data.py          cleaning pipeline: raw workbooks -> equipment.json + report
+index.html                     the website's only page (structure)
+css/style.css                  how it looks (UTD colours, cards, phone layout, accessibility)
+js/app.js                      what it does (loads the data, cards, filter, paging, address bar, shortcuts)
+js/search.js                   the search the site uses (word-level matching and ranking)
+js/search_baseline.js          the first search (Fuse.js defaults), kept only for before/after tests
+lib/fuse.min.mjs               Fuse.js 7.5.0, unmodified, used only by search_baseline.js
+tests/test_queries.md          the 15 search tests, written before the search code, with results
+tests/run_tests.html           runs every test against both searches, side by side
 DECISIONS.md                   every design decision: options, choice, why, trade-off, verification
 PROMPT_LOG.md                  every use of AI tools: goal, output, my changes, verification
 ```
@@ -32,6 +42,24 @@ python3 scripts/build_data.py    # builds data/clean/equipment.json and the qual
 ```
 
 Put the three workbooks in `data/raw/` first. `build_data.py` never modifies them. It ends with built-in checks and exits with an error if any check fails.
+
+### The website
+Plain HTML, CSS and JavaScript: no framework, no build step, nothing to install. Browsers won't load the data from a file opened straight from disk, so serve the folder:
+
+```bash
+python3 -m http.server
+# site:   http://localhost:8000
+# tests:  http://localhost:8000/tests/run_tests.html
+```
+
+Features:
+- **Search** by equipment, manufacturer, model or person, with results updating as you type.
+- **Department filter:** buttons with live counts for the current search; any combination can be selected.
+- **Example searches** under the box, one click each.
+- **Shareable links:** the address bar keeps the search and filter (`?q=microscope&dept=Bioengineering`).
+- **Pinned search bar** while scrolling. Keyboard: `/` jumps to the search box, `Esc` clears it.
+- **Cards** show every field and say "Not listed" / "Not recorded" for unknown values. A listing with no contact suggests the department to ask, and merged duplicates show a quantity badge ("8 units").
+- **Accessibility:** all text meets WCAG AA contrast (measured), keyboard focus is always visible, results are announced to screen readers, and hover animations are off for visitors who ask for reduced motion.
 
 ---
 
@@ -79,7 +107,30 @@ How much is unknown after cleaning:
 Each check was tested by deliberately breaking the output and confirming that it fails.
 
 ### How results are made relevant
-TODO: describe the website's search (matching, ranking, typos such as "Mircoscope"/"Osilloscope", truncated descriptions) once it's built.
+**Tests first.** Before writing any search code, I wrote 15 test queries from the real data (`tests/test_queries.md`). Each has a set of listings it must find and a set it must not show near the top. A query passes only if (1) every expected listing is found, (2) no unwanted listing is in the top 10, and (3) at least 80% of the top results are expected ones. Rule 3 was added after the first run, because without it a search could "pass" with 343 mostly irrelevant results. The baseline was re-scored with the same rules.
+
+**Baseline: Fuse.js, an off-the-shelf fuzzy search, passed 7/15.** It compares letters, not words, so:
+- "TEM" matched "sys**tem**" and "**tem**perature" (609 results);
+- "SEM" matched "as**sem**bly";
+- "wind" matched "**wind**ow";
+- "asdfgh" returned 33 random results;
+- "XRD" found nothing, because the data only says "X-ray Diffraction".
+
+**Improved search (`js/search.js`): 14/15, mean recall 100%.** It compares whole words, and each rule answers a specific problem:
+
+| Problem in the data or the query | What the search does |
+|---|---|
+| Short words cause false matches ("tem" in "system") | Query words under 5 letters only match whole words exactly |
+| Typos in the data ("Mircoscope", "Osilloscope") | Fixed on both sides before comparing |
+| Typos by the visitor ("osciloscope") | Words of 6+ letters tolerate 1 wrong letter (2 for 9+ letters) |
+| Different forms ("3D printing" vs "3-D Printer") | "3-D" becomes "3d"; endings like -s, -ing, -er are removed |
+| Abbreviations not in the data (XRD, SEM, TEM, FIB) | A small synonym list ("XRD" also searches "x-ray diffraction") |
+| Names cut off at 30 characters ("…x-ray Dif") | A cut-off last word can match the start of a query word, but never counts as a whole word ("…Benchtop Tem" ≠ TEM) |
+| Compounds written as one word ("Windtunnel") | The query is also tried with its words joined |
+
+**Ranking:** listings that match more of the query's words come first. Then comes a score: a match in the name counts more than in the contact, manufacturer or model, and an exact match more than a typo match. Ties are sorted A–Z, so results are always in the same order.
+
+**The one failure, left honest:** for `electron microscope`, all 3 expected listings are found, but "Semtester 1000 SEM" (probably an SEM accessory, not in the expected set) ranks #2. I didn't change the test after seeing the result. Some rules were also written with these 15 queries in view, so queries outside the list should be tried by hand.
 
 ---
 
@@ -90,5 +141,9 @@ Claude Code and Gemini were used throughout. Every use is logged in [PROMPT_LOG.
 ## Known limitations
 - 11 reordered contact names and one chosen order (Kyle Jones) have no official source yet; they're labelled UNVERIFIED in `scripts/build_data.py`.
 - Spelling variants of the same person that aren't simple reorderings (e.g. Steven/Stephen Levene) are only fixed if spotted by hand.
-- Equipment descriptions are truncated at about 30 characters in the source data.
-- TODO: website limitations.
+- Equipment descriptions are truncated at 30 characters in the source data; search works around this, but the cards can only show what was recorded.
+- The synonym list is hand-made (5 entries) and will never be complete.
+- Search covers name, manufacturer, model and contact, not location.
+- The whole dataset (about 1,400 listings) is downloaded at once. That's fine at this size; tens of thousands of listings would need a server-side search.
+- Contact shows a name only; the source data has no email addresses.
+- Suggestions-as-you-type are not built yet (planned, decision 46).

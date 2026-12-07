@@ -72,3 +72,44 @@ Where an AI tool made a mistake, the entry says so.
 - **What AI produced:** Drafts of all three files. Figures were taken from the latest build run and `data_quality_report.md`. Every "What I changed" and "How I verified" was left as TODO.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #7: Build the website and improve search relevance (2026-12-07)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Build the site (Sections 1–5: structure, banner, cards, paging, search box) and then replace the Fuse.js default search with one that passes more of the 15 test queries written *before* the search code (Section 6). Checks: same tests and same rules for both runs; the baseline stays runnable side by side; the site calls search the same way; every rule is explained in comments.
+- **Prompt (summary):** Gave the Step 5 brief (simple, polished, plain HTML/CSS/JS + Fuse.js, tests first, measure before/after). Chose to add a stricter scoring rule (rule 3: at least 80% of the top K results relevant) and re-score the baseline, then asked for the improved search.
+- **What AI produced:**
+  - `index.html`, `css/style.css`, `js/app.js` (cards from a `<template>`, "Not listed" for unknown details, paging 24 at a time).
+  - `tests/test_queries.md` and `tests/run_tests.html` / `run_tests.js` (side-by-side runner).
+  - `js/search.js`: word-level search (stemming, spelling fixes, synonyms, handling of names cut off at 30 characters, typo tolerance for long words, ranking by number of words matched). `js/search_baseline.js` keeps the Fuse.js version for comparison.
+  - Results: baseline **7/15**, mean recall 87% → improved **14/15**, mean recall 100%. The remaining failure (`electron microscope`) was left unchanged on purpose (decision 39).
+  - **AI mistakes:** predicted the re-scored baseline at about 8/15 (it was 7/15); briefly hard-coded "asdfgh" in the test runner (fixed before running); changed three planned details without asking first (spelling fixes also applied to the query, typo tolerance from 6 letters instead of 5, a filler-word list).
+- **What I changed and why:** TODO
+- **How I verified:** TODO
+
+## #8: Department filter, example searches and shareable links (2026-12-07)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Section 7 of the website. Checks: department buttons are built from the data; counts follow the current search; any combination of departments can be selected, and selecting all three resets to "All"; example chips fill the box and search; the address bar holds `?q=…&dept=…`, and opening such a link restores the same view; an unknown department in a link is ignored; an empty filtered result says which departments were searched.
+- **Prompt (summary):** Asked for Section 7. Chose a mix of single-select and toggle buttons (decision 40), counts for the current search (41), and both search and departments in the URL (42).
+- **What AI produced:** Filter, chip and address-bar code in `js/app.js` (`applyFilter`, `createFilterButtons`, `updateFilterButtons`, `handleFilterClick`, `updateAddressBar`, `readAddressBar`); filter styles in `css/style.css`; the " in Bioengineering" wording in the empty state (`index.html`). Tested 5 links in headless Chrome: no filter (1,406 listings); microscope in Bioengineering (34 of 62); wind tunnel in Bioengineering (empty state, Mechanical Engineering shows 6); all 3 departments in the link (resets to All); `dept=Nonsense` (ignored).
+- **What I changed and why:** TODO
+- **How I verified:** TODO
+
+## #9: Design polish, phone layout and accessibility (2026-12-07)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Section 8. A polished, simple look in UTD green/orange with no logo images. Checks: every text/background pair meets WCAG AA contrast (4.5:1 text, 3:1 outlines); visible keyboard focus everywhere; layout works at real phone widths (375px, 390px); long names don't overflow cards; no hover animation for visitors who ask for reduced motion.
+- **Prompt (summary):** Asked for Section 8.
+- **What AI produced:** A rewritten `css/style.css` (white pill search box with orange button, see-through example chips, cards with an orange top edge, a soft shadow, an orange "units" badge and a green contact name; phone spacing; focus outlines; reduced-motion rule) and a theme-colour tag in `index.html`. Measured contrast with the WCAG formula. White text on UTD orange (3.0:1) and an orange outline on the page (2.8:1) failed, which led to decisions 43–44; the existing skip link also failed and was fixed. Screenshots at 1280px, and at 375px/390px inside iframes, because headless Chrome won't make a window narrower than 500px. Fixed a misaligned card title found in the screenshot.
+- **What I changed and why:** TODO
+- **How I verified:** TODO
+
+## #10: Pinned search bar, keyboard shortcuts and deployment prep (2026-12-07)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Build the "quick search bar" options I chose (decision 46: A pinned search bar + C keyboard shortcuts), then prepare Section 9 (GitHub Pages). Checks: the bar stays at the top while scrolling on desktop and phone; on desktop the filters stay pinned too, on phones they don't; `/` focuses the search box without moving the page and still types a "/" inside the box; `Esc` clears; typing far down the page brings the results back into view; README describes the website and how relevance works; nothing private is committed.
+- **Prompt (summary):** Accepted decisions 43–45, chose A + C for the quick search bar (B parked for "above and beyond"), asked for Section 9.
+- **What AI produced:**
+  - `index.html` split the banner into 3 green blocks, so the search block can stay pinned. Added the `/` / `Esc` hint (hidden on touch screens), plus `css/style.css` and `js/app.js` changes.
+  - Interaction tests that drive headless Chrome through its DevTools protocol (scroll, key presses, clicks, iPhone-size emulation) without new dependencies. They found a bug: pressing `/` while scrolled down jumped the page from 1400px to 600px. Fixed with `focus({ preventScroll: true })` and re-tested.
+  - README website sections ("How results are made relevant" with the 7/15 → 14/15 numbers, features, limitations), `.nojekyll`, and a scan for local paths and personal details before publishing (none found).
+  - **AI mistake:** the scroll-back fix (`scroll-padding-top`) caused the `/` scroll bug above; caught by the interaction test.
+- **What I changed and why:** TODO
+- **How I verified:** TODO

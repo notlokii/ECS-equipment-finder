@@ -201,3 +201,185 @@ Entries are in the order the decisions were made.
 - **Why:** TODO (how I confirmed it). Gemini found no official page. Both "Dong" and "Qian" are common Chinese given names and family names, so the name alone doesn't settle the order.
 - **Trade-off:** TODO
 - **How I verified it:** TODO
+
+---
+
+## Step 5 – Website
+
+The data source for the website is decision 19: equipment.json is committed and loaded straight from `data/clean/`.
+
+### 25. Where the website files live
+- **Decision:** Folder layout for the site, given GitHub Pages can only serve the repo root or `/docs`
+- **Options considered:** (A) repo root: `index.html`, `css/`, `js/`, `lib/`, loading `data/clean/equipment.json` directly; (B) a `docs/` folder with its own copy of equipment.json
+- **Chose:** A
+- **Why:** One copy of the data, nothing to keep in sync, and the simplest structure to explain
+- **Trade-off:** Site files sit next to `scripts/` and `data/` at the top level
+- **How I verified it:** TODO
+
+### 26. How Fuse.js is loaded
+- **Decision:** Load the search library from a CDN or keep a copy in the repo
+- **Options considered:** (A) a pinned copy in `lib/`; (B) a `<script>` tag pointing at a CDN
+- **Chose:** A
+- **Why:** The demo works even with bad Wi-Fi in the interview room, and the library version can never change unexpectedly
+- **Trade-off:** One third-party file in the repo; it has to be updated by hand
+- **How I verified it:** TODO
+
+### 27. Features in the first version
+- **Decision:** What the site does beyond search and result cards
+- **Options considered:** department filter; example query chips; browse all listings when the search box is empty; shareable URL (`?q=...`)
+- **Chose:** All four
+- **Why:** The filter and example chips help first-time visitors; browse-all shows the whole catalogue; a shareable URL lets a partner send a search to a colleague
+- **Trade-off:** More code to explain and test than search alone
+- **How I verified it:** TODO
+
+### 28. Cards with no contact
+- **Decision:** What a card shows when the contact is unknown (622 of 1,406 listings)
+- **Options considered:** (A) "Contact: Not listed" plus "Ask the <department> department"; (B) "Contact: Not listed" only
+- **Chose:** A. The field is labelled "Contact", not "Faculty owner", because custodians are sometimes staff.
+- **Why:** Uses only data we have (the department) and gives the visitor a next step; with B, 44% of cards would be a dead end
+- **Trade-off:** None; no invented data is shown
+- **How I verified it:** TODO
+
+### 29. How search quality is tested
+- **Decision:** How to measure whether search returns the right equipment
+- **Options considered:** (A) try a few queries by eye; (B) write the test queries before the search code, with expected sets taken from the real data, and score a baseline and an improved version
+- **Chose:** B (`tests/test_queries.md`, 15 queries). A query passes only if every expected listing is found and none of the "must NOT" listings appears in the top 10.
+- **Why:** Tests written first describe what a visitor needs, not what the code happens to do; the before/after numbers show what each improvement achieved
+- **Trade-off:** The expected sets are tied to the current data and need updating if the data changes
+- **How I verified it:** TODO
+
+### 30. JavaScript as ES modules
+- **Decision:** How the JavaScript files load and share code
+- **Options considered:** (A) ES modules (`<script type="module">`, `import`/`export`) with Fuse.js 7.5.0's module build; (B) classic scripts with global variables, using an older Fuse.js (7.1) that still ships a classic build
+- **Chose:** A
+- **Why:** Fuse.js 7.5.0 only ships module builds. Modules let the site and the test page import the same `search.js`, so the tests run the exact code visitors use, with no global variables.
+- **Trade-off:** Modules don't work from a file opened directly from disk, so a local server is needed for preview (`python3 -m http.server`); the site needs one anyway to load equipment.json
+- **How I verified it:** TODO
+
+### 31. Card layout lives in an HTML template
+- **Decision:** Where the card's HTML is written
+- **Options considered:** (A) a `<template>` in index.html that JavaScript copies and fills with `textContent`; (B) HTML strings built inside JavaScript
+- **Chose:** A
+- **Why:** The card's structure can be read and edited in one place. `textContent` always shows data as plain text, so a stray `<` or `&` in a description can never break the page.
+- **Trade-off:** Filling the template takes a few more lines of JavaScript than building a string
+- **How I verified it:** TODO
+
+### 32. What a card shows for unknown details
+- **Decision:** How cards display fields with no value
+- **Options considered:** (A) remove the row; show Off-site only when "Yes"; (B) always show every row, with a grey "Not listed" for unknown values and "Not recorded" for Off-site in departments that never tracked it
+- **Chose:** B (contact: "Not listed" + "Ask the <department> department")
+- **Why:** It's better to tell a visitor a detail isn't listed than to send them on a goose chase wondering whether it's missing or hidden
+- **Trade-off:** Many cards carry 1–3 grey "Not listed" rows (612 listings have no model, 359 no manufacturer)
+- **How I verified it:** TODO
+
+### 33. Browse-all order and paging
+- **Decision:** How the full list is shown when the search box is empty
+- **Options considered:** (A) all 1,406 cards at once; (B) 24 at a time with a "Show more" button; order: spreadsheet order vs A–Z
+- **Chose:** B, sorted A–Z by name (revisit when the quick-search bar is built)
+- **Why:** Drawing 1,406 cards at once is slow on phones; 24 fills rows of 1–4 columns evenly; A–Z looks organised
+- **Trade-off:** Names starting with numbers ("1 Channel…") come first
+- **How I verified it:** TODO
+
+### 34. Baseline search configuration
+- **Decision:** What the "before" measurement uses
+- **Options considered:** (A) Fuse.js with default settings; (B) a hand-tuned first version
+- **Chose:** A: default settings, searching name, manufacturer, model and contact
+- **Why:** Measures an off-the-shelf fuzzy search honestly, so the "after" numbers show what my changes actually achieved
+- **Trade-off:** None; it's only the starting point
+- **How I verified it:** TODO
+
+### 35. Adding a third scoring rule (precision at the top)
+- **Decision:** How strict the search tests should be
+- **Options considered:** (A) keep rules 1–2 only; (B) add rule 3: at least 80% of the top K results must be expected listings (K = min(10, number expected)); (C) require 100% of the top K
+- **Chose:** B, and re-score the baseline with the same three rules
+- **Why:** Rules 1–2 let the baseline "pass" `FEI` with 0 relevant results in its top 10, and `SEM` with 375 results. 80% (not 100%) leaves room for a reasonable item that the test didn't list.
+- **Trade-off:** The rule was added *after* seeing the first baseline numbers, so I report that openly. Re-scoring the baseline with the same rules keeps the before/after comparison fair.
+- **How I verified it:** TODO
+
+### 36. How the improved search works
+- **Decision:** What replaces the Fuse.js defaults on the website
+- **Options considered:** (A) tune Fuse.js settings (threshold, weights); (B) my own word-level search in plain JavaScript; (C) Fuse.js plus a synonym/typo layer in front of it
+- **Chose:** B, `js/search.js`
+- **Why:** The baseline failures come from letter-level matching ("tem" inside "system", "wind" in "window", "asdfgh" matching anything). A threshold can't fix that without also losing real typos. Whole words with clear rules (exact, prefix, cut-off, substring and small typos only for words of 5+ letters; synonyms for XRD/SEM/TEM/FIB/electron microscope; ranking by number of words matched) can each be explained in one sentence.
+- **Trade-off:** About 250 lines I own and must maintain, instead of a library. The synonym list is hand-made and will never be complete. Some rules were written with the test queries in view, so there's a risk of overfitting; queries I didn't write tests for need to be tried by hand.
+- **How I verified it:** TODO
+
+### 37. Handling names cut off at 30 characters
+- **Decision:** How search treats names the source system truncated
+- **Options considered:** (A) ignore it; (B) let the last word of a 30-character name match as the start of a query word ("Dif" → "diffraction") but never as an exact word ("Tem" ≠ "TEM"); also, if a 29–30-character name ends with query word *i*, assume query word *i+1* was cut off; (C) fix truncated names by hand in the data
+- **Chose:** B
+- **Why:** 191 names are exactly 30 characters (none longer), so truncation is common. B finds "MiniFlex 6g Benchtop x-ray Dif" for XRD, stops "BTX-475 … Benchtop Tem" (a temperature chamber) matching TEM, and ranks "Micromanipulator for Electron" with the electron microscope results. C would mean guessing what the missing text was.
+- **Trade-off:** The 29-character rule can also fire on names that were *not* cut, giving a slightly weaker match than deserved. It only applies to multi-word queries, and only when the name's last word matches.
+- **How I verified it:** TODO
+
+### 38. Keeping Fuse.js in the project
+- **Decision:** What to do with Fuse.js now that the site doesn't use it
+- **Options considered:** (A) delete it; (B) keep it, used only by `js/search_baseline.js` for the test page
+- **Chose:** B
+- **Why:** The before/after numbers must be reproducible: anyone can open `tests/run_tests.html` and see both runs side by side.
+- **Trade-off:** One unused-by-the-site file in `lib/`; the header comments in `index.html` and `search_baseline.js` explain why it's there
+- **How I verified it:** TODO
+
+### 39. The failing "electron microscope" test
+- **Decision:** What to do when "Semtester 1000 SEM" (not in the expected set) ranks #2 and the query fails rule 3 (2 of top 3 relevant)
+- **Options considered:** (A) leave the test unchanged and report the failure; (B) add the Semtester to "should return" (it is believed to be an SEM accessory)
+- **Chose:** A
+- **Why:** Changing a test after seeing the result moves the target. A reported 14/15 with a known, explained miss is more credible than 15/15.
+- **Trade-off:** The headline number is one lower; the miss has to be explained in the presentation
+- **How I verified it:** TODO
+
+### 40. How the department filter works
+- **Decision:** How visitors narrow results by department
+- **Options considered:** (A) buttons, one department at a time; (B) toggle buttons, any combination; (C) a dropdown
+- **Chose:** A mix of A and B: an "All departments" button plus one toggle button per department. Nothing selected = all; selecting every department resets to "All".
+- **Why:** Looks and works as simply as A for the common case (one department), but still lets a visitor compare two departments. Buttons are visible at once and easy to tap on a phone, unlike a dropdown.
+- **Trade-off:** More states than A (any combination), so the "pressed" look of each button must be clear (`aria-pressed` for screen readers)
+- **How I verified it:** TODO
+
+### 41. What the counts on the filter buttons show
+- **Decision:** Which number appears on each department button
+- **Options considered:** (A) matches for the current search; (B) fixed department totals
+- **Chose:** A
+- **Why:** Tells the visitor at a glance which department has what they're looking for (e.g. "wind tunnel": Mechanical Engineering 3, others 0), so they never filter themselves into an empty page without warning.
+- **Trade-off:** The numbers change while typing, which some visitors may find busy
+- **How I verified it:** TODO
+
+### 42. What the address bar remembers
+- **Decision:** What is saved in the URL so a search can be shared or bookmarked
+- **Options considered:** (A) the search only (`?q=`); (B) the search and the selected departments (`?q=…&dept=…`)
+- **Chose:** B, updated with `history.replaceState` (in place, not a new history entry per keystroke)
+- **Why:** A link reopens exactly what the visitor was looking at, e.g. to send a colleague "microscopes in Bioengineering"
+- **Trade-off:** Slightly more code; unknown department names in a hand-edited link are ignored rather than shown as an error
+- **How I verified it:** TODO
+
+### 43. Text colour on UTD orange (accessibility)
+- **Decision:** What colour text goes on orange buttons (Search, skip link)
+- **Options considered:** (A) white text on #E87500, the usual brand look; (B) near-black text (#1B1F1D) on #E87500; (C) a darker orange with white text
+- **Chose:** B (proposed by the AI while building Section 8; confirmed by me)
+- **Why:** White on this orange measures 3.0:1, below the 4.5:1 WCAG AA minimum for normal text. Near-black on the same orange is 5.5:1 and keeps the official brand colour unchanged; C would mean a non-brand orange.
+- **Trade-off:** Looks slightly less like UTD's own buttons, which use white text
+- **How I verified it:** TODO
+
+### 44. Keyboard focus outline colours
+- **Decision:** Colour of the outline that shows which element has keyboard focus
+- **Options considered:** (A) orange everywhere (brand accent); (B) green on the light page, orange on the green banner, dark inside the white search box
+- **Chose:** B (proposed by the AI; confirmed by me)
+- **Why:** An outline needs 3:1 against what's around it. Orange on the light page is only 2.8:1; green on the page is 9.8:1, and orange on the banner is 3.5–4.6:1.
+- **Trade-off:** Three outline colours instead of one, each explained in a CSS comment
+- **How I verified it:** TODO
+
+### 45. Department buttons on phones
+- **Decision:** How the 4 filter buttons fit on a narrow screen
+- **Options considered:** (A) wrap onto extra lines; (B) one row that scrolls sideways
+- **Chose:** A (proposed by the AI; confirmed by me)
+- **Why:** Every department and its count stays visible; buttons hidden off the edge of a sideways-scrolling row are easy to miss
+- **Trade-off:** Takes 3 lines on a 375px phone, pushing the first card down by about 90px
+- **How I verified it:** TODO
+
+### 46. The "quick search bar"
+- **Decision:** What makes searching quicker once results are long
+- **Options considered:** (A) a search bar that stays pinned to the top while scrolling; (B) suggestions as you type (dropdown of matching equipment/people); (C) keyboard shortcuts: `/` jumps to the search box, `Esc` clears it
+- **Chose:** A + C now; B is parked for the "above and beyond" section
+- **Why:** A helps most on phones and long result lists and needs almost no JavaScript; C is about 15 lines. B is the most work to make accessible (arrow keys, screen-reader announcements), so it waits until the core site is finished.
+- **Trade-off:** A takes about 70px of screen height while scrolling. C's `/` is a single-key shortcut, which WCAG 2.1.4 discourages (a speech-input user could trigger it by accident); here it only moves the cursor to the search box, the same as on GitHub and YouTube, so the harm is small.
+- **How I verified it:** TODO
