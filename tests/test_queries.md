@@ -1,0 +1,65 @@
+# Search test queries
+
+These tests were written **before** the search code, so they describe what a visitor needs rather than what the code happens to do.
+Each query is run twice: once against the **baseline** search (Fuse.js with default settings) and once **after** the improvements (synonyms, typo handling, ranking fixes). The before/after results are recorded below.
+
+All expected sets come from the real data (`data/clean/equipment.json`, 1,406 listings). "Name" means the listing's equipment description.
+
+## How a test is scored
+
+A query **PASSES** only if all three are true:
+
+1. **Should return:** every listing in this set appears somewhere in the results. Recall = found / expected.
+2. **Must NOT return:** none of these listings appears in the **top 10** results, which is what a visitor actually reads.
+3. **Top results are relevant:** at least **80%** of the top K results are "should return" listings, where K = the smaller of 10 and the number of expected listings (so `XRD`, with 3 expected, is judged on its top 3).
+
+Rule 3 was **added after the first baseline run**, because rules 1–2 alone were too lenient. The baseline "passed" `FEI` while returning 343 results whose top 10 were all unrelated (e.g. Pfeiffer vacuum pumps), and "passed" `SEM` with 375 results. Rules 1–2 only punish *listed* wrong answers; rule 3 also punishes unlisted noise at the top. The baseline was re-scored with all three rules, so before/after use the same rules.
+
+Two special cases:
+- `asdfgh` passes only if there are **0 results**, so the page shows its helpful empty state.
+- `TEM` has nothing to return (there is no TEM instrument in the data), so it is scored on rule 2 only.
+
+## Test queries
+
+| # | Query | Should return | Must NOT return (top 10) | Why it's a useful test | Baseline | After |
+|---|---|---|---|---|---|---|
+| 1 | `electron microscope` | 3 listings: "Mircoscope ION Beam FEI", "Upgrade Kit SEM Workstation Wi", "Micromanipulator for Electron" | Listings made by "Thermo Electron" (4 spectrometers/chambers); "Electron Beam Evaporator"; "Mini E-beam Evaporator" | From the brief. No item is literally called an electron microscope; the relevant ones say "SEM", "Ion Beam" or are truncated ("…for Electron"). "Electron" alone also matches evaporators and a manufacturer name. | FAIL: found 1/3; 0 of top 3 relevant (138 results) | FAIL: found 3/3, but only 2 of top 3 relevant (Semtester ranks #2) (77 results) |
+| 2 | `3D printing` | 32 listings whose name contains "print", except "Centrifuges Biomate Printer" | Names with "3D"/"3-D" but not "print" (e.g. "3D Scanning Platform", "3D Scanning Vibrometer System"); "Centrifuges Biomate Printer" | From the brief. The data says "3D printer", "3-D Printer", "Printer 3D", "3D Bio Printer", "3d Print", never "printing". | FAIL: missed BIO X 3D Bioprinter; 3D Scanning Platform in top 10 (65 results) | PASS (45 results) |
+| 3 | `microscope` | 56 listings whose name contains "microscop" or the typo "mircoscop" (includes 7 "Mircoscope", "StereoMircoscope", truncated "Microscop") | Names starting with "Micro" that aren't microscopes (e.g. "Micromanipulator…", "Microcentrifuge…") | Typos and truncation in the source must not hide equipment. | PASS (196 results) | PASS (62 results) |
+| 4 | `oscilloscope` | 18 listings (16 "Oscilloscope" + 2 "Osilloscope"), 32 units | — | Typo in the source. The 2 "Osilloscope Mixed Signal" listings have quantities **×8 and ×5**, so this also checks that quantities show on the cards. | PASS (116 results) | PASS (18 results) |
+| 5 | `SEM` | "Upgrade Kit SEM Workstation Wi", "Semtester 1000 SEM 1000lb Te" | "Micromanipulator Assembly", "Analyzer Semiconductor" | Trap: "sem" is inside "Assembly" and "Semiconductor". | FAIL: 1 of top 2 relevant (375 results) | PASS (2 results) |
+| 6 | `TEM` | Nothing (there's no TEM in the data) | Any name containing "System" (62 listings) or "Temp"/"Temperature" (16 listings) | Trap: "tem" is inside "System" and "Temperature". An honest "no results" is better than 78 wrong ones. | FAIL: System/Temperature names in top 10 (609 results) | PASS (0 results) |
+| 7 | `FEI` | "Mircoscope ION Beam FEI" + all 50 listings with contact Baowei Fei | Listings whose contact is Xu Feng (3) | Matches an instrument name **and** a person. Fuzzy search may also match "Feng". | FAIL: 0 of top 10 relevant (343 results) | PASS (51 results) |
+| 8 | `Baowei Fei` | All 50 listings with contact Baowei Fei | Any listing with a different contact | Search by person must find all of their equipment. | PASS (168 results) | PASS (51 results) |
+| 9 | `XRD` | 3 listings: "Miniflex 6G X-ray Diffraction", "MiniFlex 6g Benchtop x-ray Dif", "X-Ray DiffractoMete" | "Legend XTR Centrifuge", "Sorvall XTR Centrifuge" | "XRD" appears nowhere in the data; it needs a synonym for "x-ray diffraction". Fuzzy search may match "XTR" instead. | FAIL: found 0/3 (52 results) | PASS (3 results) |
+| 10 | `wind tunnel` | 3 listings: "AF100 Subsonic Wind Tunnel", "Wind Tunnel Omega", "LAVISIOn-Update PIV Windtunnel" | "Rotatable window assembly" | "Windtunnel" is written as one word; "wind" must not match "window". | FAIL: 1 of top 3 relevant (69 results) | PASS (6 results) |
+| 11 | `centrifuge` | 24 listings whose name contains "centrifug" (25 units; "Sorvall XTR Centrifuge" is ×2) | — | Many models and brands for one kind of instrument. | PASS (152 results) | PASS (24 results) |
+| 12 | `asdfgh` | 0 results | Anything | Nonsense must show the empty state, not random fuzzy matches. | FAIL: 33 results | PASS (0 results) |
+| 13 | `osciloscope` | Same 18 listings as #4 | — | **Added.** A typo typed by the *visitor* (one "l"), not one in the data. | PASS (114 results) | PASS (18 results) |
+| 14 | `Paul Rice` | All 19 listings with contact Paul Rice | Any listing with a different contact | **Added.** His listings came from 4 raw spellings (`Paul,Rice`, `RICE,PAUL`, `paul,rice`, `Pau,l Rice`). This tests that the name cleaning pays off in search. | PASS (175 results) | PASS (24 results) |
+| 15 | `Zeiss` | All 18 listings with "Zeiss" in the manufacturer | — | **Added.** Search by manufacturer, which also appears as "CaRL Zeiss MicroImaging". | PASS (286 results) | PASS (18 results) |
+
+## Results summary
+
+| Run | Queries passed | Mean recall | Notes |
+|---|---|---|---|
+| Baseline (Fuse.js defaults, re-scored with all 3 rules) | **7 / 15** | 87% | Fails on short words (TEM, SEM, FEI), nonsense (asdfgh), missing synonyms (XRD) |
+| After improvements (`js/search.js`) | **14 / 15** | 100% | Only `electron microscope` fails, on rule 3 (see below) |
+
+Measured on 2026-12-07 with `tests/run_tests.html` (same data, same tests, same three rules for both runs).
+
+### The one remaining failure: `electron microscope`
+All 3 expected listings are found (recall 100%), ranked #1, #3 and #4. The listing at #2 is **"Semtester 1000 SEM 1000lb Te"** (MTI Instr), which matches the "SEM" synonym. It is believed to be a tensile tester used inside an SEM (to verify). It is not in the "should return" set, so the top 3 is only 2/3 relevant (67%, below 80%).
+The test was **left unchanged on purpose** (decision 39). Adding the Semtester after seeing the result would make the test pass by moving the target.
+
+### Caveat: overfitting
+Some search rules were written while looking at these 15 queries, so 14/15 overstates how well the search does on queries nobody has tested yet. Queries outside this list should be tried by hand before trusting the number.
+
+## Corrections to the seed list
+
+The seed list had a few facts that don't match the data. The tests above use the corrected versions:
+- **electron microscope:** "Mircoscope ION Beam FEI" is **not** one of the 4 names containing "electron". Those 4 are a laser/electronics system, a Thermo Electron spectrometer, an electron beam evaporator and "Micromanipulator for Electron".
+- **FEI:** it's not a manufacturer anywhere in the data. It appears only in the name "Mircoscope ION Beam FEI", whose manufacturer is Zyvex.
+- **microscope:** 56 listings (57 units), not 49 + 7. The 7 "Mircoscope" typos are included in the 56.
+- **centrifuge:** only one centrifuge listing is merged ("Sorvall XTR Centrifuge", ×2), not many. Quantities are tested with #4 instead ("Osilloscope Mixed Signal", ×8 and ×5).
+- **TEM:** there's no transmission electron microscope in the data. The one name starting with "Tem" ("…Benchtop Tem") is a temperature chamber cut off at 30 characters.
