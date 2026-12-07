@@ -34,8 +34,8 @@ Columns left out of the dataset:
 
 Fields a department never recorded (left empty, not guessed):
 
-- `offsite`: Materials Science & Engineering, Mechanical Engineering
 - `model`: Materials Science & Engineering
+- `offsite`: Materials Science & Engineering, Mechanical Engineering
 
 ## Unknown values per field
 

@@ -158,12 +158,10 @@ Entries are in the order the decisions were made.
 ### 19. What goes to GitHub from data/clean/
 - **Decision:** Whether to commit the cleaned outputs
 - **Options considered:** (A) commit both files; (B) ignore both; (C) commit the report only
-- **Chose:** C (current setting). TODO: revisit before deploying the website (see note).
-- **Why:** The report is evidence for reviewers and has no contact names; equipment.json contains faculty names and room numbers from internal data
-- **Trade-off:** A site hosted from the repo (e.g. GitHub Pages) has no data to show, so the brief's "who manages each item" can't be demonstrated online
-- **Note:** A reviewer recommended committing equipment.json because the live site needs it and serials are already excluded. Decide and update this entry.
+- **Chose:** A (changed from C on 2026-12-06)
+- **Why:** The website is hosted on GitHub Pages and must load equipment.json from the repo; the brief requires showing who manages each item. Serial numbers and raw name spellings are already excluded from the file (enforced by a build check).
+- **Trade-off:** Contact names and room numbers are now in a public repo. Making the repo private later doesn't remove what was already public (forks, caches), and GitHub Pages on a private repo needs a paid or education plan.
 - **How I verified it:** TODO
-
 ### 20. Built-in checks
 - **Decision:** What build_data.py must prove before its output is trusted
 - **Options considered:** (A) the two checks in the spec (no rows lost; contacts trace to the source); (B) add a third: no serial numbers in equipment.json
