@@ -245,3 +245,14 @@ Where an AI tool made a mistake, the entry says so.
   - **Checked by Claude Code:** rendered the icon in Chrome at 16px and 96px (screenshot: it draws and is readable at tab size); after pushing, fetched the live page and confirmed all five tags and the icon link are there; search tests still 14/15. **Not checked:** a real preview in Slack/Teams/email, or the icon in Safari.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #19: Message when JavaScript is off (2026-12-08)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Add a `<noscript>` message saying the search needs JavaScript, so the page isn't silently empty. Check: with JavaScript off the message shows; with it on, nothing changes; search tests stay 14/15.
+- **Prompt (summary):** Task 3 of the five-task list.
+- **What AI produced:**
+  - `index.html`: a `<noscript>` box at the top of `<main>` ("This search needs JavaScript. Turn on JavaScript in your browser settings and reload the page…"), styled like the existing "no results" box.
+  - A second small `<noscript>` in `<head>` that hides "Loading equipment…", which would otherwise sit there forever. Claude Code first put that `<style>` inside the body's `<noscript>`. It worked in browsers but isn't valid HTML there, so it moved to `<head>`, where `<noscript><style>` is allowed.
+  - **Checked by Claude Code:** in Chrome with the local files and JavaScript turned off (DevTools `Emulation.setScriptExecutionDisabled`): the message shows, "Loading" is hidden, 0 cards (screenshot). With JavaScript on: no message, 24 cards. The same screenshot also shows the new footer wording from #16. Search tests still 14/15; confirmed on the live site after pushing.
+- **What I changed and why:** TODO
+- **How I verified:** TODO

@@ -48,6 +48,10 @@
        HTML to finish loading before running, so every element below exists
        by the time the script looks for it. -->
   <script type="module" src="js/app.js"></script>
+  <!-- With JavaScript off, hide "Loading equipment…": it would never finish.
+       (A <style> inside <noscript> is allowed here in <head>; the message
+       itself is the <noscript> at the top of <main>.) -->
+  <noscript><style>#result-summary { display: none; }</style></noscript>
 </head>
 <body>
   <!-- Lets keyboard and screen-reader users jump past the banner. -->
@@ -102,6 +106,16 @@
 
   <!-- ===================== RESULTS ===================== -->
   <main class="container" id="main">
+    <!-- Everything below is drawn by app.js, so with JavaScript turned off the
+         page would be silently empty. Browsers show <noscript> content only
+         when JavaScript is off. -->
+    <noscript>
+      <div class="empty-state">
+        <h2>This search needs JavaScript</h2>
+        <p>Turn on JavaScript in your browser settings and reload the page to search the equipment list.</p>
+      </div>
+    </noscript>
+
     <div class="toolbar">
       <!-- Department filter buttons are created by app.js from the data, so
            they always match the departments (and counts) actually present. -->
