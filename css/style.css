@@ -317,6 +317,11 @@ body {
   margin: 0;
   color: var(--ink-muted);
   font-size: 0.95rem;
+  /* The summary repeats the visitor's search text. A long unbroken query
+     ("xxxx…", a pasted URL or serial number) has no spaces to wrap at, so
+     without this it stretches the page sideways on phones. "anywhere" lets
+     the browser break inside a word when there's no other choice. */
+  overflow-wrap: anywhere;
 }
 
 /* Wide screens: the filters and the summary also stay pinned, just under the
@@ -453,7 +458,9 @@ body {
   border: 1px dashed var(--line);
   border-radius: var(--radius);
 }
-.empty-state h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+/* The heading repeats the search text ("No equipment matches “…”"), so it
+   needs the same long-word wrapping as .summary above. */
+.empty-state h2 { margin: 0 0 0.5rem; font-size: 1.2rem; overflow-wrap: anywhere; }
 .empty-state p { margin: 0; color: var(--ink-muted); }
 
 .footer {

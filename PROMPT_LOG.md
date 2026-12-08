@@ -222,3 +222,14 @@ Where an AI tool made a mistake, the entry says so.
   - **Mistake in my earlier answer:** I said the search "already has a rule for spotting names cut mid-word" that change 4 could reuse. It doesn't: `nameCutMidWord` in `search.js` is just "name is 30 characters long", so it can't tell the 191 cut names from complete ones.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #17: Long search text made the page scroll sideways on phones (2026-12-08)
+- **Tool:** TODO (where the bug report came from) + Claude Code
+- **Goal + acceptance checks:** An independent test found that a long unbroken search (120 "x" characters) at 375px wide made the page 1,342px wide. Fix it in CSS and check every place that repeats the search text. Check: `scrollWidth` equals `clientWidth` at 375px with a 300-character query; search tests stay 14/15.
+- **Prompt (summary):** Five-task list (this bug, link preview, noscript, optional highlighting, held-out queries); do each one, re-run the tests, check in the browser, commit and confirm the live site after every change.
+- **What AI produced:**
+  - Reproduced it first, at 375px with the live site: 120 characters → page 1,343px wide; 300 characters → 3,246px; a 311-character query that does find results ("microscope " + 300 x) → 2,343px, through the summary line.
+  - **Fix (`css/style.css`):** `overflow-wrap: anywhere` on `.summary` ("Showing … results for “…”" / "No results for “…”") and on `.empty-state h2` ("No equipment matches “…”"). These are the only places on the page that show the search text, apart from the search box itself, which scrolls inside its own box.
+  - **Checked (local CSS injected into the live site, 375px):** all three queries → `scrollWidth` 375 = `clientWidth` 375; screenshot shows the text wrapping; search tests still 14/15.
+- **What I changed and why:** TODO
+- **How I verified:** TODO
