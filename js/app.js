@@ -22,7 +22,8 @@
 */
 
 // The search logic lives in its own file so the test page can use it too.
-import { createSearch } from "./search.js";
+// CUT_NAME_LENGTH (30) is where the source records cut names off.
+import { createSearch, CUT_NAME_LENGTH } from "./search.js";
 
 // ===================== SETTINGS =====================
 
@@ -90,10 +91,12 @@ async function loadListings() {
  * but DO say when something is unknown, so a visitor isn't left wondering
  * whether a detail is missing or just hidden.
  *   - Manufacturer / Model / Location: the value, or "Not listed" in grey.
- *   - Off-site has three states (decision 11): "Yes", "No", or "Not recorded"
- *     for departments whose spreadsheet never tracked it.
- *   - An empty contact shows "Not listed" plus the department to ask - the
- *     department is data we DO have, so the visitor still has a next step.
+ *   - Off-site is the one exception: its row appears only when the answer is
+ *     "Yes" (decision 51, after the stranger test). "No" and "never recorded"
+ *     on almost every card read as jargon, not as useful information.
+ *   - An empty contact shows the department as the contact, with a grey
+ *     "No named person in the records" (decision 52). The department is data
+ *     we DO have, so the visitor always has someone to ask.
  * textContent (never innerHTML) is used for every value, so the data is
  * always displayed as plain text and can never be read as HTML.
  */
@@ -102,7 +105,28 @@ function createCard(listing) {
   const card = cardTemplate.content.firstElementChild.cloneNode(true);
 
   card.querySelector(".card__department").textContent = listing.department;
-  card.querySelector(".card__name").textContent = listing.name;
+  // Name. Names of exactly 30 characters were probably cut off by the source
+  // system ("Upgrade Kit SEM Workstation Wi"). In the stranger test these
+  // looked like a bug in this site, so they get a grey "…" (decision 53).
+  // A few complete names are exactly 30 characters too ("Nikon A1-R Confocal
+  // Microscope") and get a "…" they don't need - a small, honest cost, since
+  // the hover text says "may be".
+  const name = card.querySelector(".card__name");
+  name.textContent = listing.name;
+  if (listing.name.length >= CUT_NAME_LENGTH) {
+    const cutMark = document.createElement("span");
+    cutMark.className = "card__name-cut";
+    cutMark.textContent = "…";
+    // Screen readers would say "dot dot dot", so they skip the mark and
+    // read the hidden sentence instead.
+    cutMark.setAttribute("aria-hidden", "true");
+    const screenReaderNote = document.createElement("span");
+    screenReaderNote.className = "visually-hidden";
+    screenReaderNote.textContent = " (name may be cut off in the source records)";
+    name.append(cutMark, screenReaderNote);
+    // title = the tooltip shown when a mouse hovers over the name.
+    name.title = "The source records cut names off at 30 characters, so this name may be incomplete.";
+  }
 
   // Quantity badge only when there is more than one unit (merged duplicates).
   const quantity = card.querySelector(".card__quantity");
@@ -122,25 +146,35 @@ function createCard(listing) {
     }
   }
 
-  // Off-site: in equipment.json "" means the department never recorded it.
+  // Off-site row: shown only for equipment kept off campus (decision 51).
+  // Only 2 of 1,406 listings are "Yes"; on every other card the row said
+  // "No" or "Not recorded", and the stranger test showed visitors read that
+  // as jargon. equipment.json still keeps all three states (decision 11) -
+  // this only changes what the card displays.
   const offsite = card.querySelector('[data-field="offsite"]');
   if (listing.offsite === "Yes") {
     offsite.textContent = "Yes - kept off campus";
-  } else if (listing.offsite === "No") {
-    offsite.textContent = "No";
   } else {
-    showMissing(offsite, "Not recorded");
+    // closest() climbs to the whole <div class="card__row">, so the label
+    // "Off-site" disappears along with its value.
+    offsite.closest(".card__row").remove();
   }
 
-  // Contact: the person's name, or "Not listed" with a suggestion.
+  // Contact: the person's name, or - when the records name nobody - the
+  // department itself (decision 52). In the stranger test, "Not listed" in
+  // grey with a small "Ask the ... department" underneath was missed: the
+  // visitor saw "Not listed" and had no idea who to ask. Putting the
+  // department where the name normally goes answers "who do I contact?" in
+  // the place people look, and the grey line underneath stays honest that
+  // no person is named.
   const contactName = card.querySelector(".card__contact-name");
   const contactHint = card.querySelector(".card__contact-hint");
   if (listing.contact) {
     contactName.textContent = listing.contact;
     contactHint.remove();
   } else {
-    showMissing(contactName, "Not listed");
-    contactHint.textContent = `Ask the ${listing.department} department`;
+    contactName.textContent = `${listing.department} department`;
+    contactHint.textContent = "No named person in the records";
   }
 
   return card;

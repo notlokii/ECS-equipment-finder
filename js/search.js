@@ -63,7 +63,9 @@ const maxEditsFor = (word) => (word.length >= 9 ? 2 : 1);
 
 // The source spreadsheets cut equipment names off at 30 characters
 // ("MiniFlex 6g Benchtop x-ray Dif"). Names this long may be incomplete.
-const CUT_NAME_LENGTH = 30;
+// Exported so app.js marks the same names with "…" on the cards (decision 53):
+// one number in one place, so the search and the cards can't disagree.
+export const CUT_NAME_LENGTH = 30;
 
 // The LAST word of a query is usually the kind of thing wanted ("3D PRINTER",
 // "wind TUNNEL"), and the earlier words describe it. So it counts a bit more.

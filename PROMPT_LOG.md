@@ -154,6 +154,71 @@ Where an AI tool made a mistake, the entry says so.
     3. the first result card starts low (655px of 812 at 375 after the fix).
     2 and 3 are left for me to decide after the phone test.
   - The local web server was blocked by a permission check this time, so the audit ran on the live site with the local `style.css` injected into the page (the live site was identical apart from comments). Re-run after the fix: all targets ≥ 44px, except the keyboard-only skip link (40px).
-- **Phone checklist results (me):** TODO
+- **Phone checklist results (me):** all 6 items passed on my phone (2026-12-07). The two deferred issues (cut-off placeholder, first card starting low) were not a problem in practice, so no change was made.
+- **What I changed and why:** TODO
+- **How I verified:** TODO
+
+## #14: Prepare a stranger test (2026-12-07)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Write `tests/user_test.md` for a friend who has never seen the site, while I watch silently. Checks: a one-sentence setup; 3 tasks with no words that give away the search term; every task based on real listings in `equipment.json`, with a hidden answer key; a results table (task, succeeded?, time, first thing typed, where they hesitated, quote); 2 follow-up questions; no site changes until the results are discussed.
+- **Prompt (summary):** Asked for the test document; gave "Find a machine that can 3D print living cells and who to contact about it" as an example task.
+- **What AI produced:**
+  - `tests/user_test.md`: observer rules (no hints, 3-minute limit, write down the first thing typed).
+  - The setup sentence and 3 tasks, chosen to test different things:
+    1. bioprinter: two departments; the friend has to tell it apart from ordinary 3D printers;
+    2. wind tunnel: described as testing drone propellers, so neither "wind" nor "air" appears; 2 of 3 tunnels have no contact listed;
+    3. centrifuge in Bioengineering: tests the department filter.
+  - An answer key from the data, including a probable third bioprinter marked unverified. A table of what the real search returns for likely first searches.
+  - **Search weaknesses found while preparing (not fixed, per my instructions):**
+    - everyday words (`blood`, `spin`, `drone`, `flow`, `living cells`) find nothing;
+    - `wind speed` ranks the wind tunnels only #7–8, because the last-word weight lifts "Speed" machines above them;
+    - `propeller` falsely matches "Laser Oscillator/Amplifier Pro" through the cut-off-name rule (decision 37);
+    - `spinning` matches only a non-centrifuge.
+- **Follow-up:** I asked what the friend should do if they don't know what the equipment is called. The AI explained that this gap is what the test measures, and gave options for outside help; I chose B (decision 49). It added a step-by-step list, a read-aloud script and the outside-help rule to `tests/user_test.md`.
+- **Test results (me):** TODO
+- **What I changed and why:** TODO
+- **How I verified:** TODO
+
+## #15: Stranger test results, summarised by the friend's AI (2026-12-08)
+- **Tool:** the friend's AI tool (TODO: which one) for the summary + Claude Code (fact-check and review)
+- **Goal + acceptance checks:** Review the stranger test results. Check: each finding matches what the live site and `equipment.json` actually do; separate the friend's own words from the AI's suggestions.
+- **Prompt (summary):** A real friend did the three tasks on the live site and answered the 8 follow-up questions. They used their AI to write up the results, and I pasted that summary into Claude Code.
+- **What AI produced:**
+  - **Friend's AI:**
+    - answers to the 8 questions, quoted;
+    - 5 proposed changes:
+      1. link contact names to a directory search and point "Not listed" at the department;
+      2. show Off-site only when it's "Yes";
+      3. add "…" to 30-character names;
+      4. a "no close matches" message for weak results;
+      5. a few synonyms, each added as a new test query.
+  - **Claude Code's first mistake:** the summary included a line saying "I'm not a real stranger, I already know the data", so Claude Code first logged this as an AI practice run. I corrected it: a real person did the test, and that line came from the AI that wrote the summary.
+  - **Fact-check (Claude Code):**
+    - **Confirmed:**
+      - `drone propeller` → only "Laser Oscillator/Amplifier Pro";
+      - `living cells` → cell counter, incubator and "Cell EFFusion" furnaces;
+      - `blood separation` → only "Blood Analyzer";
+      - `wind speed` → speed mixers and saws first;
+      - Off-site is "Yes" on only 2 of 1,406 listings (520 "No", 884 not recorded);
+      - browsing starts at "1 Channel Linear Voltage Amp" because of A–Z order.
+    - **Real finding:** every "Not listed" card already shows "Ask the [department] department", but the friend didn't notice it. The hint is too easy to miss.
+    - **Needs care:** 191 names are exactly 30 characters, and not all of them were cut off, so adding "…" to every one would mislabel complete names.
+    - **Missing from the summary:** per-task time, succeeded yes/no, and the exact first thing typed for each task.
+- **Test results (me):** TODO (results table in `tests/user_test.md`)
+- **What I changed and why:** TODO
+- **How I verified:** TODO
+
+## #16: Changes after the stranger test: findings write-up, Off-site row, contact, cut-off names (2026-12-08)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Write the test findings into `tests/user_test.md` so I can talk about them in the interview, then make changes 1, 2 and 4 from decision 50, one at a time. Checks: search ranking untouched (still 14/15); no data removed from `equipment.json`; each change linked to a finding.
+- **Prompt (summary):** "add these to the md file so I can mention them in the interview; yes do 1 2 and 4"
+- **What AI produced:**
+  - `tests/user_test.md`: a "What the test found" section with 9 findings, each checked against the site and data; the friend's expected words; a table of changes with status; next steps.
+  - Decision 50 (which changes to make) and decision 51 (Off-site row only when "Yes", revising decision 32 for that row).
+  - **Change 2:** in `js/app.js` `createCard()`, the Off-site row is removed unless the value is "Yes". README data table updated to match.
+  - **Checked by Claude Code:** loaded the live site in headless Chrome with the local `app.js` swapped in. "Galileo Med 25 TT TILT Table" and "Spectralis Tracking OCT Sys" (the only 2 "Yes" listings) show "Off-site: Yes - kept off campus"; all 24 centrifuge cards show 3 detail rows and no Off-site row. `search.js` is unchanged, so the test score can't have changed.
+  - **Change 1 (decision 52, option B):** when no person is named, the card shows the department as the contact (e.g. "Mechanical Engineering department") with a grey "No named person in the records" underneath, instead of a grey "Not listed". The footer note in `index.html` and the README were updated to match. Checked the same way: searching `wind tunnel`, the two tunnels with no contact show "Mechanical Engineering department / No named person in the records"; the PIV wind tunnel still shows Giacomo Valerio Iungo; no card says "Not listed" in the contact area.
+  - **Change 4 (decision 53, option A):** names of exactly 30 characters get a grey "…", hover text ("The source records cut names off at 30 characters, so this name may be incomplete") and a screen-reader-only note; `CUT_NAME_LENGTH` is now exported from `search.js` so the cards and the search use the same number (the only change to `search.js`: the word `export`). Checked: search tests still 14/15; browsing all 1,406 cards shows exactly 191 marks; screenshot shows the "…" in grey and the screen-reader note hidden. A complete name, "Nikon A1-R Confocal Microscope", also gets a "…", as expected with option A.
+  - **Mistake in my earlier answer:** I said the search "already has a rule for spotting names cut mid-word" that change 4 could reuse. It doesn't: `nameCutMidWord` in `search.js` is just "name is 30 characters long", so it can't tell the 191 cut names from complete ones.
 - **What I changed and why:** TODO
 - **How I verified:** TODO

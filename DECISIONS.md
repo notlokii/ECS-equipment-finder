@@ -399,3 +399,43 @@ The data source for the website is decision 19: equipment.json is committed and 
 - **Why:** Measured at 375px: chips were 34px, filters 35px, search box and button 43px, below Apple's 44px minimum (Google: 48dp), so they're easy to miss or mis-tap. `pointer: coarse` targets fingers rather than screen width, so tablets get it too and desktop mice are unaffected.
 - **Trade-off:** Taller buttons push the first result card down: 608 → 655px at 375px wide, 733 → 798px at 320px (screen height 812px). Left for after the phone test (see PROMPT_LOG #13).
 - **How I verified it:** TODO
+
+### 49. Outside help during the stranger test
+- **Decision:** What the friend may do if they don't know what the equipment is called (the tasks leave out equipment names on purpose)
+- **Options considered:** (A) website only, no outside help; (B) allow Google or an AI if they reach for it themselves, never suggest it, and record it; (C) tell them at the start that Google is allowed
+- **Chose:** B
+- **Why:** A real visitor who doesn't know a machine's name would look it up, so B is the most realistic. Recording it shows exactly where the site falls short: "had to Google the name first" means the search didn't understand their words. A risks Task 2 simply failing and teaching little; C invites Googling and hides whether the site works on its own.
+- **Trade-off:** A success that needed Google is weaker evidence for the site than one without; the results table has to show which kind each success was
+- **How I verified it:** TODO
+
+### 50. What to change after the stranger test
+- **Decision:** Which of the changes suggested by the stranger test to make before the demo on Thursday
+- **Options considered:** (1) make the "Not listed → ask the department" hint easy to see; (2) show Off-site only when "Yes"; (3) a "no close matches" message for weak results; (4) mark names cut off at 30 characters; (5) synonyms from the friend's words, each with a new test query; plus linking names to the UTD directory
+- **Chose:** 1, 2 and 4 now; 5 then 3 only if there's time; the directory link goes on the "next steps" slide
+- **Why:** 1, 2 and 4 are small, fix things a real visitor tripped over, and don't touch search ranking, so the 14/15 test score can't change. 3 needs a rule for what counts as a "weak" match plus tests, too risky two days before the demo. The directory link needs a URL format I'd have to check, and wrongly ordered names could point to the wrong person.
+- **Trade-off:** The biggest finding (confident wrong results) isn't fixed before the demo; I'll present it as a finding and a next step instead
+- **How I verified it:** TODO
+
+### 51. Off-site row only when "Yes"
+- **Decision:** Whether cards keep showing "Off-site: No" / "Off-site: Not recorded"
+- **Options considered:** (A) keep all three states on every card (decision 32 B); (B) show the row only when "Yes"; (C) keep the row but rename it to something clearer, e.g. "Kept off campus?"
+- **Chose:** B (revises decision 32 for this row only)
+- **Why:** The stranger test showed visitors read the row as jargon. It's "Yes" on just 2 of 1,406 listings, so on 1,404 cards it took space without helping anyone. Renaming (C) would still put a near-useless row on every card.
+- **Trade-off:** Cards no longer tell "No" apart from "never recorded". That difference is still in `equipment.json` (decision 11), just not displayed. I originally chose to always show every row (decision 32), and evidence from a real visitor changed my mind for this one row.
+- **How I verified it:** TODO
+
+### 52. What a card shows when no contact person is named
+- **Decision:** How to make the next step obvious on the 622 listings with no contact (the stranger test showed the small grey "Ask the ... department" hint was missed)
+- **Options considered:** (A) keep "Not listed" but make the hint stand out (dark, normal size, with an arrow); (B) show the department as the contact itself, e.g. "Mechanical Engineering department", with a grey "No named person in the records" underneath; (C) A or B plus a link to each department's web page
+- **Chose:** B
+- **Why:** The visitor's question was "who do I ask?", and they looked where the name normally goes. B answers there. The department is data we do have, so nothing is invented, and the grey line keeps it honest that no person is named. C would need 3 department URLs checked before the demo.
+- **Trade-off:** At a glance a department can look like a named contact; the grey line and the word "department" have to carry that difference. Still no email or phone number: a department web link (C) is a next step.
+- **How I verified it:** TODO
+
+### 53. Marking names cut off at 30 characters
+- **Decision:** How to stop names cut off by the source system ("Upgrade Kit SEM Workstation Wi") looking like a bug in this site, as they did in the stranger test
+- **Options considered:** (A) a grey "…" after every name that is exactly 30 characters (191 names), with hover text explaining the 30-character limit; (B) "…" only when the last word never appears as a whole word in any other name; (C) no mark on the cards, one sentence in the "About this data" note
+- **Chose:** A
+- **Why:** No name is longer than 30 characters, so 30 is clearly the source system's limit and most 30-character names are cut. A is simple and uses the same `CUT_NAME_LENGTH` the search already uses (now exported from `search.js`, so the two can't disagree). B is a guess with more code two days before the demo; C wouldn't be seen at the moment of confusion.
+- **Trade-off:** Complete names that happen to be exactly 30 characters also get a "…" (e.g. "Nikon A1-R Confocal Microscope"). The hover text says "may be incomplete" to stay honest, but hover text doesn't appear on phones. Screen readers skip the "…" and hear "(name may be cut off in the source records)" instead.
+- **How I verified it:** TODO

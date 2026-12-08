@@ -58,7 +58,7 @@ Features:
 - **Example searches** under the box, one click each.
 - **Shareable links:** the address bar keeps the search and filter (`?q=microscope&dept=Bioengineering`).
 - **Pinned search bar** while scrolling. Keyboard: `/` jumps to the search box, `Esc` clears it.
-- **Cards** show every field and say "Not listed" / "Not recorded" for unknown values. A listing with no contact suggests the department to ask, and merged duplicates show a quantity badge ("8 units").
+- **Cards** show every detail field and say "Not listed" for unknown values. A listing with no contact shows the department as the contact, marked "No named person in the records". The Off-site row appears only when an item is kept off campus. Names the source system cut off at 30 characters end in a grey "…". Merged duplicates show a quantity badge ("8 units").
 - **Accessibility:** all text meets WCAG AA contrast (measured), keyboard focus is always visible, results are announced to screen readers, and hover animations are off for visitors who ask for reduced motion.
 
 ---
@@ -95,7 +95,7 @@ How much is unknown after cleaning:
 | contact | 669 | blank in the source |
 | model | 664 | 432 never recorded (Materials Science has no Model column), 232 blank or placeholder |
 | manufacturer | 431 | blank or placeholder |
-| offsite | 1,007 | never recorded by two departments (shown as "Not recorded", not "No") |
+| offsite | 1,007 | never recorded by two departments (kept empty, not "No"; cards show the Off-site row only when it's "Yes", decision 51) |
 
 ### How the output is verified
 `build_data.py` ends with four checks against the `equipment.json` file it wrote:
