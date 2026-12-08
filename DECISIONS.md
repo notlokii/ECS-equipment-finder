@@ -455,3 +455,11 @@ The data source for the website is decision 19: equipment.json is committed and 
 - **Why:** A would disagree with the search: "printers" wouldn't highlight "Printer", "osciloscope" wouldn't highlight "Oscilloscope", "3d" wouldn't highlight "3-D", and synonyms ("sem" → "Scanning Electron Microscope") would show nothing. Reusing the search's own comparison means a word is highlighted exactly when the search counts it. The helper only reads the query, so scores and ranking can't change (still 14/15).
 - **Trade-off:** About 35 more lines in `search.js`. Listings found through another field (e.g. `Paul Rice`, a contact) or through the cut-off-name rule show no highlight in the name. A wrong match is now visible: `propeller` highlights the "Pro" in "Laser Oscillator/Amplifier Pro", which shows *why* it matched.
 - **How I verified it:** TODO
+
+### 56. Selecting every department no longer jumps to "All departments"
+- **Decision:** What happens when a visitor switches on every department one by one
+- **Options considered:** (A) keep decision 40: once every department is on, reset to "All departments"; (B) keep exactly what was clicked, all three department buttons lit, with "All departments" switched on only by clicking it (or by switching every department off)
+- **Chose:** B (revises the last part of decision 40), after using the site myself
+- **Why:** With A, the button I had just clicked never lit up. The whole row changed instead, so it felt like the page was jumping and ignoring my click. A visitor should see their click take effect. The results are identical either way, because all three departments = everything.
+- **Trade-off:** There are now two ways to show everything ("All departments", or all three ticked), so the state isn't unique any more; a link with all three `dept=` values is longer than the plain one. The summary line also had to handle three names, so it now uses the browser's list formatting ("A, B, and C") instead of "A and B and C".
+- **How I verified it:** TODO

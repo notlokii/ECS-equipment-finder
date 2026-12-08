@@ -64,8 +64,9 @@ let currentQuery = "";    // what the visitor searched for ("" = browsing everyt
 let search = null;        // the search function from search.js, created once the data loads
 let highlightName = null; // name -> parts to highlight, for the current search (null = browsing)
 let departments = [];     // department names found in the data, A-Z
-// The departments the visitor switched on. EMPTY means "All departments" -
-// so there is only one way to say "everything", never "all three ticked".
+// The departments the visitor switched on. EMPTY means "All departments".
+// Every department ticked is allowed too and shows the same results; it is
+// kept as clicked rather than reset to "All" (decision 56).
 const selectedDepartments = new Set();
 
 // ===================== LOADING THE DATA =====================
@@ -265,7 +266,10 @@ function updateSummary() {
 function scopeText() {
   if (selectedDepartments.size === 0) return "";
   // Listed in the same A-Z order as the buttons, whatever order they were clicked in.
-  return ` in ${departments.filter((d) => selectedDepartments.has(d)).join(" and ")}`;
+  const chosen = departments.filter((d) => selectedDepartments.has(d));
+  // Intl.ListFormat is the browser's built-in English list writer:
+  // ["A","B"] -> "A and B"; ["A","B","C"] -> "A, B, and C" (not "A and B and C").
+  return ` in ${new Intl.ListFormat("en", { type: "conjunction" }).format(chosen)}`;
 }
 
 // ===================== SEARCHING =====================
@@ -382,9 +386,11 @@ function handleFilterClick(event) {
   } else {
     selectedDepartments.add(department);
   }
-  // Every department switched on means the same as "All": reset, so "All" lights up.
-  if (selectedDepartments.size === departments.length) selectedDepartments.clear();
-
+  // Selecting every department is allowed and stays as clicked (decision 56).
+  // It shows the same results as "All departments", but it used to reset to
+  // "All" automatically, so the button the visitor had just clicked never
+  // lit up and the row seemed to jump. "All departments" is only switched on
+  // by clicking it (or by switching every department off again).
   applyFilter();
 }
 
@@ -418,7 +424,6 @@ function readAddressBar() {
   for (const department of params.getAll("dept")) {
     if (departments.includes(department)) selectedDepartments.add(department);
   }
-  if (selectedDepartments.size === departments.length) selectedDepartments.clear();
 }
 
 // ===================== START-UP =====================

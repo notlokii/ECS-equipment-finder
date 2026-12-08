@@ -288,3 +288,24 @@ Where an AI tool made a mistake, the entry says so.
   - Conclusion written in the file: equipment names work (10/10); purpose words (`blood`, `spin`, `aerodynamics`, `tensile`) don't, which is the same gap the stranger test found. Fixes are listed as next steps, not made.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #22: Department filter: picking all three no longer jumps to "All" (2026-12-08)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Clicking Bioengineering, then Materials Science, then Mechanical Engineering should leave all three lit up instead of jumping to "All departments". "All departments" still works when clicked. Checks: same results either way; tests stay 14/15.
+- **Prompt (summary):** Feature tuning after using the site: the filter jumping to "All" "isn't fluid"; whatever a user clicks should stay highlighted. (Same message: a request to replace the "…" on cut-off names with a hover/click card expansion.)
+- **What AI produced:**
+  - `js/app.js`:
+    - removed the "every department on → reset to All" line, in both `handleFilterClick()` and `readAddressBar()`, so a shared link with all three keeps all three;
+    - updated the comments;
+    - `scopeText()` now uses `Intl.ListFormat` ("in Bioengineering, Materials Science & Engineering, and Mechanical Engineering" instead of "… and … and …").
+  - Decision 56 (revises decision 40).
+  - **Checked by Claude Code** (Chrome, local files, clicking the real buttons, searching `microscope`):
+    - Bio → 34 results;
+    - + Materials → 48;
+    - + Mechanical → all three lit, 62 results, the same as "All";
+    - reload → all three still lit;
+    - click "All departments" → only "All" lit;
+    - Bio on then off → back to "All".
+  - Search tests still 14/15; confirmed live after pushing.
+- **What I changed and why:** TODO
+- **How I verified:** TODO
