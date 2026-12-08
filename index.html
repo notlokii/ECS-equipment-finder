@@ -25,6 +25,24 @@
   <meta name="description" content="Search research equipment in the Erik Jonsson School of Engineering and Computer Science at UT Dallas and find who to contact.">
   <!-- Phone browsers tint their address bar with this colour (UTD green). -->
   <meta name="theme-color" content="#154734">
+
+  <!-- Link previews (decision 54). When the link is pasted into email, Teams,
+       Slack or LinkedIn, those apps read these tags to build the preview card;
+       without them the preview is a bare URL or a guess. og: = Open Graph
+       (used by most apps); twitter:card is the same idea for X/Twitter, and
+       "summary" means a small text card with no big image. The text repeats
+       the <title> and the description above. -->
+  <meta property="og:title" content="ECS Research Equipment Finder · UT Dallas">
+  <meta property="og:description" content="Search research equipment in the Erik Jonsson School of Engineering and Computer Science at UT Dallas and find who to contact.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://notlokii.github.io/ECS-equipment-finder/">
+  <meta name="twitter:card" content="summary">
+
+  <!-- Tab icon: a magnifying glass in UTD orange on UTD green, drawn as an
+       SVG written straight into the link (a "data URI"), so there's no extra
+       file to load. Not the UTD logo, which is trademarked. Inside the URI,
+       "#" must be written as %23, because a bare # would end the address. -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23154734'/><circle cx='14' cy='14' r='7' fill='none' stroke='%23E87500' stroke-width='3.5'/><path d='M19 19l7 7' stroke='%23E87500' stroke-width='3.5' stroke-linecap='round'/></svg>">
   <link rel="stylesheet" href="css/style.css">
   <!-- type="module" lets app.js use import/export. Modules also wait for the
        HTML to finish loading before running, so every element below exists

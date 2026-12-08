@@ -439,3 +439,11 @@ The data source for the website is decision 19: equipment.json is committed and 
 - **Why:** No name is longer than 30 characters, so 30 is clearly the source system's limit and most 30-character names are cut. A is simple and uses the same `CUT_NAME_LENGTH` the search already uses (now exported from `search.js`, so the two can't disagree). B is a guess with more code two days before the demo; C wouldn't be seen at the moment of confusion.
 - **Trade-off:** Complete names that happen to be exactly 30 characters also get a "…" (e.g. "Nikon A1-R Confocal Microscope"). The hover text says "may be incomplete" to stay honest, but hover text doesn't appear on phones. Screen readers skip the "…" and hear "(name may be cut off in the source records)" instead.
 - **How I verified it:** TODO
+
+### 54. Link preview tags and tab icon
+- **Decision:** What a pasted link and the browser tab show (the site had no tab icon and no Open Graph tags, so email/Teams/Slack showed a generic preview)
+- **Options considered:** Icon: (A) inline SVG data URI in `index.html`; (B) a separate `favicon.ico`/`.png` file; (C) the UTD logo. Preview: (A) text-only tags (`og:title`, `og:description`, `og:type`, `og:url`, `twitter:card` = summary); (B) the same plus a preview image (`og:image`, 1200×630)
+- **Chose:** icon A, a simple magnifying glass in UTD orange on UTD green; preview A, plus `og:url` (not in the task list, but it tells apps the one official address of the page)
+- **Why:** The task allowed an inline SVG, and it needs no extra file. The UTD logo is trademarked, so C was ruled out. A preview image would have to be designed and stored, and the task said none was needed. The preview text reuses the existing title and meta description, so there's one wording to maintain.
+- **Trade-off:** Older Safari versions may not show SVG tab icons (not checked on Safari). With no image, previews are small text cards. Apps cache previews, so a link pasted before this change may still show the old preview for a while.
+- **How I verified it:** TODO

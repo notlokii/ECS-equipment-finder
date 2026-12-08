@@ -233,3 +233,15 @@ Where an AI tool made a mistake, the entry says so.
   - **Checked (local CSS injected into the live site, 375px):** all three queries → `scrollWidth` 375 = `clientWidth` 375; screenshot shows the text wrapping; search tests still 14/15.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #18: Link preview tags and tab icon (2026-12-08)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Add a simple tab icon (no UTD logo) and the link-preview tags `og:title`, `og:description`, `og:type` and `twitter:card`, reusing the existing meta description, with no image. Check: the tags are on the live page; the icon draws; search tests stay 14/15.
+- **Prompt (summary):** Task 2 of the five-task list.
+- **What AI produced:**
+  - `index.html`: the four requested tags plus `og:url` (an addition: it gives apps the page's official address), with a comment explaining what each is for.
+  - A tab icon written straight into the page as an SVG "data URI": a magnifying glass in UTD orange on UTD green.
+  - A README feature line and decision 54.
+  - **Checked by Claude Code:** rendered the icon in Chrome at 16px and 96px (screenshot: it draws and is readable at tab size); after pushing, fetched the live page and confirmed all five tags and the icon link are there; search tests still 14/15. **Not checked:** a real preview in Slack/Teams/email, or the icon in Safari.
+- **What I changed and why:** TODO
+- **How I verified:** TODO
