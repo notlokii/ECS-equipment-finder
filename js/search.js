@@ -301,6 +301,52 @@ function parseQuery(text) {
   return { terms, wholeAlternatives };
 }
 
+// ===================== PUBLIC: createNameHighlighter =====================
+
+/**
+ * For highlighting on the cards (decision 55): which parts of an equipment
+ * NAME match the query? Uses the same normalize() and compareWords() as the
+ * search, so a word is highlighted exactly when the search would count it
+ * as a match ("printers" highlights "Printer", "osciloscope" highlights
+ * "Oscilloscope", "sem" highlights "Scanning Electron Microscope").
+ * It only reads the query; it never changes scores or ranking.
+ *
+ * Returns a function: name -> list of [start, end] character positions in
+ * the ORIGINAL name, e.g. "3-D Printer" with "3d printer" -> [[0,3],[4,11]].
+ */
+export function createNameHighlighter(queryText) {
+  const query = parseQuery(queryText);
+  // Every word the query could match with: the visitor's own words, every
+  // word of their synonyms, and whole-query forms like "windtunnel".
+  const queryWords = new Set();
+  for (const term of query.terms) {
+    for (const phrase of term.alternatives) phrase.forEach((word) => queryWords.add(word));
+  }
+  for (const phrase of query.wholeAlternatives) phrase.forEach((word) => queryWords.add(word));
+
+  // Pieces of the original name to test one at a time. "3-D" and "X-ray"
+  // are kept as one piece because normalize() joins them into one word
+  // ("3d", "xray"); everything else is a plain run of letters and digits.
+  const PIECE = /\d\s*-?\s*d\b|x\s*-?\s*ray|[a-z0-9]+/gi;
+
+  return function highlight(name) {
+    if (queryWords.size === 0) return [];
+    const pieces = [...name.matchAll(PIECE)];
+    const ranges = [];
+    pieces.forEach((piece, i) => {
+      // Same rule as the search: the last word of a 30-character name may be
+      // only the start of a word, so it can't count as an exact match.
+      const isFragment = name.length >= CUT_NAME_LENGTH && i === pieces.length - 1;
+      const pieceWords = normalize(piece[0]);
+      const matches = pieceWords.some((word) =>
+        [...queryWords].some((queryWord) => compareWords(queryWord, word, isFragment) > 0)
+      );
+      if (matches) ranges.push([piece.index, piece.index + piece[0].length]);
+    });
+    return ranges;
+  };
+}
+
 // ===================== PUBLIC: createSearch =====================
 
 /**

@@ -54,6 +54,7 @@ python3 -m http.server
 
 Features:
 - **Search** by equipment, manufacturer, model or person, with results updating as you type.
+- **Highlighted matches:** words in an equipment name that match the search are highlighted, using the same matching rules as the search (so "printers" highlights "Printer" and a typo like "osciloscope" highlights "Oscilloscope").
 - **Department filter:** buttons with live counts for the current search; any combination can be selected.
 - **Example searches** under the box, one click each.
 - **Shareable links:** the address bar keeps the search and filter (`?q=microscope&dept=Bioengineering`).

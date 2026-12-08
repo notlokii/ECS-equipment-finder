@@ -23,7 +23,8 @@
 
 // The search logic lives in its own file so the test page can use it too.
 // CUT_NAME_LENGTH (30) is where the source records cut names off.
-import { createSearch, CUT_NAME_LENGTH } from "./search.js";
+// createNameHighlighter finds the words to highlight in each card's name.
+import { createSearch, createNameHighlighter, CUT_NAME_LENGTH } from "./search.js";
 
 // ===================== SETTINGS =====================
 
@@ -61,6 +62,7 @@ let shownCount = 0;       // how many of currentResults have been drawn as cards
 let browseOrder = [];     // every listing, A-Z: what's shown when the search box is empty
 let currentQuery = "";    // what the visitor searched for ("" = browsing everything)
 let search = null;        // the search function from search.js, created once the data loads
+let highlightName = null; // name -> parts to highlight, for the current search (null = browsing)
 let departments = [];     // department names found in the data, A-Z
 // The departments the visitor switched on. EMPTY means "All departments" -
 // so there is only one way to say "everything", never "all three ticked".
@@ -112,7 +114,7 @@ function createCard(listing) {
   // Microscope") and get a "…" they don't need - a small, honest cost, since
   // the hover text says "may be".
   const name = card.querySelector(".card__name");
-  name.textContent = listing.name;
+  fillName(name, listing.name);
   if (listing.name.length >= CUT_NAME_LENGTH) {
     const cutMark = document.createElement("span");
     cutMark.className = "card__name-cut";
@@ -178,6 +180,28 @@ function createCard(listing) {
   }
 
   return card;
+}
+
+/**
+ * Write a listing's name into the card title, wrapping the words that match
+ * the current search in <mark> (decision 55), e.g. for "3d printer":
+ *   <mark>3-D</mark> <mark>Printer</mark>
+ * Built from text nodes and elements, never innerHTML, so a name can only
+ * ever be shown as text (see the note above createCard). Only the NAME is
+ * highlighted; ranking is untouched.
+ */
+function fillName(element, name) {
+  const ranges = highlightName ? highlightName(name) : [];
+  let position = 0;
+  for (const [start, end] of ranges) {
+    // The plain text before this match, then the match itself in a <mark>.
+    element.append(name.slice(position, start));
+    const mark = document.createElement("mark");
+    mark.textContent = name.slice(start, end);
+    element.append(mark);
+    position = end;
+  }
+  element.append(name.slice(position));  // whatever is left after the last match
 }
 
 /** Write an "unknown" message into an element and style it grey, so it can't
@@ -257,6 +281,8 @@ function runSearch() {
 
   // Empty box: browse every listing A-Z. Otherwise: best match first.
   searchResults = currentQuery === "" ? browseOrder : search(currentQuery);
+  // Built once per search, not once per card. Browsing highlights nothing.
+  highlightName = currentQuery === "" ? null : createNameHighlighter(currentQuery);
   applyFilter();
 }
 

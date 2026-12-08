@@ -447,3 +447,11 @@ The data source for the website is decision 19: equipment.json is committed and 
 - **Why:** The task allowed an inline SVG, and it needs no extra file. The UTD logo is trademarked, so C was ruled out. A preview image would have to be designed and stored, and the task said none was needed. The preview text reuses the existing title and meta description, so there's one wording to maintain.
 - **Trade-off:** Older Safari versions may not show SVG tab icons (not checked on Safari). With no image, previews are small text cards. Apps cache previews, so a link pasted before this change may still show the old preview for a while.
 - **How I verified it:** TODO
+
+### 55. Highlighting matched words in equipment names
+- **Decision:** How to decide which words of a name to highlight
+- **Options considered:** (A) highlight wherever the visitor's typed text appears in the name (simple text search); (B) a new exported helper in `search.js` that uses the search's own `normalize()` and `compareWords()`; (C) skip it and put it on the next-steps list
+- **Chose:** B (the task said: highlight only in the name, keep using DOM nodes, never innerHTML, don't touch ranking, revert if it takes over 30 minutes)
+- **Why:** A would disagree with the search: "printers" wouldn't highlight "Printer", "osciloscope" wouldn't highlight "Oscilloscope", "3d" wouldn't highlight "3-D", and synonyms ("sem" → "Scanning Electron Microscope") would show nothing. Reusing the search's own comparison means a word is highlighted exactly when the search counts it. The helper only reads the query, so scores and ranking can't change (still 14/15).
+- **Trade-off:** About 35 more lines in `search.js`. Listings found through another field (e.g. `Paul Rice`, a contact) or through the cut-off-name rule show no highlight in the name. A wrong match is now visible: `propeller` highlights the "Pro" in "Laser Oscillator/Amplifier Pro", which shows *why* it matched.
+- **How I verified it:** TODO

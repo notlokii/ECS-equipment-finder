@@ -256,3 +256,21 @@ Where an AI tool made a mistake, the entry says so.
   - **Checked by Claude Code:** in Chrome with the local files and JavaScript turned off (DevTools `Emulation.setScriptExecutionDisabled`): the message shows, "Loading" is hidden, 0 cards (screenshot). With JavaScript on: no message, 24 cards. The same screenshot also shows the new footer wording from #16. Search tests still 14/15; confirmed on the live site after pushing.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #20: Highlight matched words in equipment names (2026-12-08)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Optional task 4: highlight the query words in each card's equipment name. Rules: DOM nodes/textContent only (never innerHTML), name only, ranking untouched, revert and move it to next steps if it takes over 30 minutes or looks wrong. Checks: tests stay 14/15; no HTML from a query is ever rendered; nothing highlighted while browsing.
+- **Prompt (summary):** Task 4 of the five-task list.
+- **What AI produced:**
+  - `js/search.js`: new `createNameHighlighter(query)`, which returns the character ranges of name words the search's own `compareWords()` accepts, including stems, typos, synonyms and "3-D"/"X-ray" written in different ways. It only reads the query and adds nothing to scoring.
+  - `js/app.js`: `fillName()` builds the name from text pieces and `<mark>` elements with `append()`, which only ever creates text. The highlighter is built once per search, not once per card.
+  - `css/style.css`: a soft orange `<mark>` (the "units" badge colours, contrast 14.3:1) instead of the default bright yellow.
+  - A README feature line and decision 55.
+  - **Checked by Claude Code:**
+    - Search tests 14/15.
+    - In Node: `3d printer` → "[3-D] [Printer]"; `osciloscope` → "[Oscilloscope]"; `electron microscope` → "[Mircoscope] [ION] [Beam] FEI" (through the synonym); `Paul Rice` → no highlights (matched through the contact).
+    - In Chrome with the local files: highlights on all 24 cards for `3d printer`, none while browsing; a query containing `<b>` and `<img onerror>` rendered no elements and was shown as text.
+    - Screenshot checked. Confirmed on the live site after pushing.
+  - Took well under the 30-minute limit; nothing looked wrong, so it was kept.
+- **What I changed and why:** TODO
+- **How I verified:** TODO

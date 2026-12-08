@@ -398,6 +398,15 @@ body {
 /* The "…" after names the source records cut off at 30 characters (decision 53).
    Grey, so it reads as a note about the name rather than part of it. */
 .card__name-cut { color: var(--ink-muted); }
+/* Words in the name that match the search (decision 55). A soft orange
+   background instead of the browser's default bright yellow, using the same
+   colours as the "units" badge; the text keeps the normal ink colour. */
+.card__name mark {
+  color: inherit;
+  background: var(--badge-bg);
+  border-radius: 3px;
+  padding: 0 0.1em;
+}
 /* A question-mark cursor tells mouse users the name has hover text to read. */
 .card__name[title] { cursor: help; }
 
