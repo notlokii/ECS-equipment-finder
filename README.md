@@ -59,7 +59,7 @@ Features:
 - **Example searches** under the box, one click each.
 - **Shareable links:** the address bar keeps the search and filter (`?q=microscope&dept=Bioengineering`).
 - **Pinned search bar** while scrolling. Keyboard: `/` jumps to the search box, `Esc` clears it.
-- **Cards** show every detail field and say "Not listed" for unknown values. A listing with no contact shows the department as the contact, marked "No named person in the records". The Off-site row appears only when an item is kept off campus. Names the source system cut off at 30 characters end in a grey "…". Merged duplicates show a quantity badge ("8 units").
+- **Cards** show every detail field and say "Not listed" for unknown values. A listing with no contact shows the department as the contact, marked "No named person in the records". The Off-site row appears only when an item is kept off campus. Names the source system cut off at 30 characters are shown exactly as stored, with a dotted underline; tapping, clicking or resting the mouse on them explains that the records keep only 30 characters. Merged duplicates show a quantity badge ("8 units").
 - **Link previews and tab icon:** pasting the link into email, Teams or Slack shows the site's title and description; the browser tab shows a magnifying-glass icon (not the UTD logo).
 - **Accessibility:** all text meets WCAG AA contrast (measured), keyboard focus is always visible, results are announced to screen readers, and hover animations are off for visitors who ask for reduced motion.
 

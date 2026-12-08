@@ -108,27 +108,16 @@ function createCard(listing) {
   const card = cardTemplate.content.firstElementChild.cloneNode(true);
 
   card.querySelector(".card__department").textContent = listing.department;
-  // Name. Names of exactly 30 characters were probably cut off by the source
-  // system ("Upgrade Kit SEM Workstation Wi"). In the stranger test these
-  // looked like a bug in this site, so they get a grey "…" (decision 53).
-  // A few complete names are exactly 30 characters too ("Nikon A1-R Confocal
-  // Microscope") and get a "…" they don't need - a small, honest cost, since
-  // the hover text says "may be".
+  // Name, shown exactly as stored. Names of exactly 30 characters were
+  // probably cut off by the department's system ("Upgrade Kit SEM
+  // Workstation Wi"); the rest of the name was never recorded, so there is
+  // nothing more to show. Instead, those names explain themselves when
+  // tapped, clicked or hovered (decision 57, replacing the "…" of decision 53).
   const name = card.querySelector(".card__name");
-  fillName(name, listing.name);
   if (listing.name.length >= CUT_NAME_LENGTH) {
-    const cutMark = document.createElement("span");
-    cutMark.className = "card__name-cut";
-    cutMark.textContent = "…";
-    // Screen readers would say "dot dot dot", so they skip the mark and
-    // read the hidden sentence instead.
-    cutMark.setAttribute("aria-hidden", "true");
-    const screenReaderNote = document.createElement("span");
-    screenReaderNote.className = "visually-hidden";
-    screenReaderNote.textContent = " (name may be cut off in the source records)";
-    name.append(cutMark, screenReaderNote);
-    // title = the tooltip shown when a mouse hovers over the name.
-    name.title = "The source records cut names off at 30 characters, so this name may be incomplete.";
+    addCutNameNote(name, listing.name);
+  } else {
+    fillName(name, listing.name);
   }
 
   // Quantity badge only when there is more than one unit (merged duplicates).
@@ -203,6 +192,43 @@ function fillName(element, name) {
     position = end;
   }
   element.append(name.slice(position));  // whatever is left after the last match
+}
+
+/**
+ * For a name cut off at 30 characters: put the name inside a button, plus a
+ * short note under it that the button opens and closes (decision 57).
+ *   - Tap or click the name: the note opens; tap again or anywhere else
+ *     (or press Esc) to close it. Works on phones, which have no hover.
+ *   - Mouse: resting on the name for a moment also shows it (CSS, :hover).
+ *   - Screen readers: aria-describedby reads the note right after the
+ *     name, and aria-expanded says whether it's open.
+ */
+let nameNoteCount = 0;  // gives each note a unique id for aria-describedby
+function addCutNameNote(heading, nameText) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "card__name-button";
+  button.setAttribute("aria-expanded", "false");
+  fillName(button, nameText);
+  heading.append(button);
+
+  const note = document.createElement("p");
+  note.className = "card__name-note";
+  note.id = `name-note-${++nameNoteCount}`;
+  note.textContent =
+    "The department's records keep only the first 30 characters of a name, " +
+    "so this one may be cut off. This is everything that was recorded.";
+  button.setAttribute("aria-describedby", note.id);
+  button.setAttribute("aria-controls", note.id);
+  heading.after(note);  // inside .card__title, so the CSS can place it under the name
+}
+
+/** Close every open cut-off-name note (only one is ever open). */
+function closeNameNotes() {
+  for (const title of resultsList.querySelectorAll(".card__title.is-open")) {
+    title.classList.remove("is-open");
+    title.querySelector(".card__name-button").setAttribute("aria-expanded", "false");
+  }
 }
 
 /** Write an "unknown" message into an element and style it grey, so it can't
@@ -488,6 +514,22 @@ searchInput.addEventListener("input", runSearch);
 
 // "/" from anywhere on the page puts the cursor in the search box - but not
 // while the visitor is typing somewhere else, where "/" is just a character.
+// Cut-off-name notes (decision 57). One listener for the whole page: a click
+// on a cut-off name opens its note (or closes it if it was open); a click
+// anywhere else closes any open note, so notes never pile up.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest(".card__name-button");
+  const wasOpen = button?.getAttribute("aria-expanded") === "true";
+  closeNameNotes();
+  if (button && !wasOpen) {
+    button.setAttribute("aria-expanded", "true");
+    button.closest(".card__title").classList.add("is-open");
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeNameNotes();
+});
+
 document.addEventListener("keydown", (event) => {
   if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
   const typingTarget = event.target.closest("input, textarea, select, [contenteditable]");

@@ -153,7 +153,7 @@ A friend who had never seen the site did the three tasks and answered the follow
 |---|---|---|---|
 | 1 | When no person is named, show the department as the contact ("Mechanical Engineering department", with "No named person in the records" underneath) | 2 | Done (decision 52) |
 | 2 | Show the Off-site row only when it's "Yes" | 3 | Done (decision 51) |
-| 4 | Mark names cut off at 30 characters so they don't look like a bug (grey "…" plus hover text) | 4 | Done (decision 53) |
+| 4 | Explain names cut off at 30 characters so they don't look like a bug | 4 | Done: first a grey "…" (decision 53), then replaced by a note that opens on tap, click or hover (decision 57) |
 | 3 | "No close matches" message when every result is a weak match | 1 | Only if time before the demo |
 | 5 | A few synonyms from their words, each added as a new test query | 1, 5 | Only if time before the demo |
 

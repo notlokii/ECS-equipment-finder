@@ -309,3 +309,29 @@ Where an AI tool made a mistake, the entry says so.
   - Search tests still 14/15; confirmed live after pushing.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #23: Cut-off names: replace "…" with a note on tap, click or hover (2026-12-08)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** I didn't like the "…" (decision 53) and asked for cards that expand on a long hover or a click to show the full name. Claude Code explained there is no full name in the data (the source stored 30 characters) and offered options; I chose A + B: remove the "…" and let a tap, click or hover explain the cut. Checks: no "…"; works by mouse, tap and keyboard; only one note open at a time; nothing shifts; no sideways scrolling on phones; tests stay 14/15.
+- **Prompt (summary):** "A and B and push code please"
+- **What AI produced:**
+  - `index.html`: the card name is wrapped in `.card__title` so the note can be placed under it.
+  - `js/app.js`:
+    - names of 30+ characters become a `<button>` inside the heading (`addCutNameNote()`), with highlighting kept;
+    - a note `<p>` linked by `aria-describedby` and `aria-controls`;
+    - one page-wide click listener opens or closes notes (a click elsewhere closes them), and Esc closes them;
+    - the "…" and the old hover-only tooltip are removed.
+  - `css/style.css`:
+    - the button looks like the plain title plus a dotted underline;
+    - the note is a dark box floating over the card (absolute position);
+    - it shows straight away when tapped or clicked, and after 0.5s of mouse hover (only on devices with a mouse).
+  - Decision 57 (replaces decision 53); README and `user_test.md` updated.
+  - **Checked by Claude Code** (Chrome, local files, `nikon microscope`):
+    - 4 cut-off names become buttons; no "…" anywhere; the note text is linked for screen readers.
+    - Click opens it; a second click closes it; opening another closes the first; a click elsewhere or Esc closes it.
+    - Real mouse hover: hidden at 0.2s, shown at 0.9s, hidden when the mouse leaves.
+    - Phone (375px, touch): a tap opens it, no sideways scroll.
+    - Screenshots of the desktop and phone views checked. Tests 14/15; confirmed live after pushing.
+  - **Mistake in my test, not the site:** the first hover check failed because the test mouse landed on the pinned toolbar covering the top cards; it passed once the card was moved to the middle of the screen.
+- **What I changed and why:** TODO
+- **How I verified:** TODO

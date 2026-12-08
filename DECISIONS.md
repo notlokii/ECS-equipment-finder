@@ -463,3 +463,11 @@ The data source for the website is decision 19: equipment.json is committed and 
 - **Why:** With A, the button I had just clicked never lit up. The whole row changed instead, so it felt like the page was jumping and ignoring my click. A visitor should see their click take effect. The results are identical either way, because all three departments = everything.
 - **Trade-off:** There are now two ways to show everything ("All departments", or all three ticked), so the state isn't unique any more; a link with all three `dept=` values is longer than the plain one. The summary line also had to handle three names, so it now uses the browser's list formatting ("A, B, and C") instead of "A and B and C".
 - **How I verified it:** TODO
+
+### 57. Cut-off names: a note on tap, click or hover instead of "…"
+- **Decision:** How cards handle names cut off at 30 characters, after I decided I didn't like the "…" from decision 53
+- **Options considered:** I first wanted the card to expand on a long hover or a click and show the full name sliding. Claude Code pointed out that there's no full name to show: the departments' records stored only 30 characters, and every other detail is already on the card. Remaining options: (A) remove the "…" and show names exactly as stored; (B) tapping, clicking or hovering the name explains the 30-character limit; (C) build the expanding card anyway (more code, neighbouring cards shift, and it would only reveal the same name plus B's note)
+- **Chose:** A and B together. No "…"; the 191 names that are exactly 30 characters get a dotted underline, and a tap, a click, or resting the mouse for half a second opens a short note.
+- **Why:** The "…" made it look like the site was hiding part of the name. A shows the name exactly as recorded, and B still answers "why does this name look broken?" for anyone who wonders. Unlike the old hover-only tooltip, B works on phones (tap). The note floats over the card, so nothing else on the page moves.
+- **Trade-off:** A dotted underline is a weaker hint than "…", so some visitors may never discover the note. The note covers the card's details while it's open (tap anywhere or press Esc to close). Complete names that happen to be exactly 30 characters still get the note, which says "may be cut off" to stay honest.
+- **How I verified it:** TODO
