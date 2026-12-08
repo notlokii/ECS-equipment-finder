@@ -274,3 +274,17 @@ Where an AI tool made a mistake, the entry says so.
   - Took well under the 30-minute limit; nothing looked wrong, so it was kept.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #21: Write down the held-out query results (2026-12-08)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Add 17 held-out queries (not in `test_queries.md`, run on the live site on 2026-12-08) to the "Caveat: overfitting" section as an honest check. No code changes and no synonyms.
+- **Prompt (summary):** Task 5 of the five-task list, with the results: 10 worked well, 5 weak, 2 not supported (room codes).
+- **What AI produced:**
+  - A "Held-out check" subsection in `tests/test_queries.md`: three tables (worked well / weak / not supported) with result counts, top results, and the reason for each weak result.
+  - Claude Code re-ran all 17 queries against `js/search.js`; every count matched the numbers given.
+  - It added two explanations found while checking:
+    - `tensile` misses the other Instron systems because only 1 of the 12 Instron listings has "Tensile" in its name;
+    - room codes return nothing because the search never looks at the Location field.
+  - Conclusion written in the file: equipment names work (10/10); purpose words (`blood`, `spin`, `aerodynamics`, `tensile`) don't, which is the same gap the stranger test found. Fixes are listed as next steps, not made.
+- **What I changed and why:** TODO
+- **How I verified:** TODO

@@ -55,6 +55,38 @@ The test was **left unchanged on purpose** (decision 39). Adding the Semtester a
 ### Caveat: overfitting
 Some search rules were written while looking at these 15 queries, so 14/15 overstates how well the search does on queries nobody has tested yet. Queries outside this list should be tried by hand before trusting the number.
 
+#### Held-out check (2026-12-08)
+17 queries that were **not** in the list above and were never used to tune the search. They were run on the live site on 2026-12-08, and Claude Code re-ran them against `js/search.js` with the same counts. Result counts are listings, not units.
+
+**Worked well (10):** the top results are the expected kind of equipment.
+
+| Query | Results | Top results |
+|---|---|---|
+| `laser` | 34 | 589nm Laser system, CO2 Laser Engraver Cutter, Compact Diode Laser |
+| `freezer` | 23 | CryoCube -80 freezer, Cryocube freezer, Freezer -80C |
+| `incubator` | 13 | Cell Culture Incubator, CellXpert C170i CO2 incubator, CO2 Incubator |
+| `spectrometer` | 21 | Dielectric Spectrometer, GC Mass Spectrometer, NiColet 6700 Spectrometer |
+| `robot` | 12 | ABB IRB140 Robot, Adept Cobra 600 Robot, Cyton Gamma 300 Robot |
+| `ultrasound` | 8 | Bench-Top Ultrasound Sys, Research Ultrasound Platform, Ultrasound Probe |
+| `furnace` | 10 | 1500C Split tube furnace, Compact RTP Tube Furnace, Furnace |
+| `Instron` | 12 | Instron 5944 Test System, Instron 5960 Test Instrument, Instron 5969 Tensile Tester |
+| `PCR` | 3 | PCR Mastercycler Nexus X2, PCR System, PROFLEX 3X32-WELL PCR SYSTEM |
+| `MICROSCOPE` (all capitals) | 62 | Same as `microscope`: capitals make no difference |
+
+**Weak (5):** the search returns something, but not what a visitor most likely wants.
+
+| Query | Results | What happens | Why |
+|---|---|---|---|
+| `tensile` | 1 | Only "Instron 5969 Tensile Tester"; misses the other Instron test systems (e.g. "Instron 5944 Test System") | Only one listing has the word "tensile" in it; the search matches words, not what a machine does |
+| `blood` | 1 | Only "Blood Analyzer"; no centrifuges | No centrifuge listing mentions blood |
+| `spin` | 6 | Spin coaters and a "Spin Processor", no centrifuges | Same: matches the word, not the purpose |
+| `aerodynamics` | 1 | Only "Aerodynamic Particle Sizer"; no wind tunnels | Same |
+| `drone propeller` | 1 | One wrong match: "Laser Oscillator/Amplifier Pro" | The cut-off-name rule (decision 37) treats the "Pro" at the end of a 30-character name as the start of "propeller" |
+
+**Not supported (2):** `ECW3` and `BSB13` (building and room codes) give 0 results. The search looks only at name, manufacturer, model and contact, never at location.
+
+**What this shows:** on held-out queries that name a kind of equipment, the search works (10 of 10). It fails when the visitor describes a *purpose* (`blood`, `spin`, `aerodynamics`, `tensile`) instead of a name, the same gap the stranger test found (`tests/user_test.md`). **No synonyms were added to fix these.** Adding them now would only make these particular queries pass, which is the overfitting this caveat warns about. They're listed as limitations and next steps: purpose words and synonyms tested on new queries, the "no close matches" message (decision 50), and searching by location.
+
 ## Corrections to the seed list
 
 The seed list had a few facts that don't match the data. The tests above use the corrected versions:
