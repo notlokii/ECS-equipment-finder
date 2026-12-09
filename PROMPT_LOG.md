@@ -369,5 +369,6 @@ Where an AI tool made a mistake, the entry says so.
     - a card name that wasn't in the first 24 results;
     - storage cleared after the page had already loaded the old list;
     - copying blocked because headless Chrome had no focused window.
+  - **Live check:** at first it looked like the live page "failed to start" after items were saved (0 cards). It was the test again. The page was still on "Loading equipment…" because the data took 5–15s to arrive in headless Chrome, which had 37 leftover test tabs open; a direct download takes 0.1–0.2s. After closing the tabs and making the test wait until cards appear, every check passed on the live site.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
