@@ -95,3 +95,56 @@ The seed list had a few facts that don't match the data. The tests above use the
 - **microscope:** 56 listings (57 units), not 49 + 7. The 7 "Mircoscope" typos are included in the 56.
 - **centrifuge:** only one centrifuge listing is merged ("Sorvall XTR Centrifuge", ×2), not many. Quantities are tested with #4 instead ("Osilloscope Mixed Signal", ×8 and ×5).
 - **TEM:** there's no transmission electron microscope in the data. The one name starting with "Tem" ("…Benchtop Tem") is a temperature chamber cut off at 30 characters.
+
+## Purpose searches (decision 59)
+
+The stranger test and the held-out check above found the same gap: the search finds equipment by its **name**, but a visitor who doesn't know the name describes what they want to **do** ("separate blood", "drone propeller"). The brief says the equipment "may not be widely known to potential users", so this is the case that matters most for them.
+
+These 18 tests were written **before** the purpose search was built (committed on their own first), with expected sets taken from the real data. Most of the query words appear in **no** equipment name. They use the same three rules as the 15 tests above, and run in their own table in `tests/run_tests.html`, so the 14/15 score above stays comparable with earlier runs.
+
+**Honest note on overfitting:** `drone propeller`, `separate blood samples` and `3d print living cells` come from the stranger test's own tasks. They're in this tuning set *because* the search was built to fix them. The held-out list further down is the fairer check.
+
+| # | Query | Should return | Must NOT return (top 10) | Baseline (Fuse.js) | Word search (before purpose search) |
+|---|---|---|---|---|---|
+| P1 | `separate blood samples` | 23 centrifuges (names with "centrifuge", plus the Sorvall ST8 cell-culture centrifuges and the Allegra rotor set; not the "Centrifugal" fan/mixers or "Centrifuges Biomate Printer") | — | FAIL (9 results, 0% recall) | FAIL (3 results, 0%) |
+| P2 | `see bacteria up close` | The 56 microscopes (same set as test 3) | — | FAIL (3, 0%) | FAIL (2, 0%) |
+| P3 | `drone propeller` | The 3 wind tunnels | "Laser Oscillator/Amplifier Pro" (the stranger test's wrong match) | FAIL (85, 0%) | FAIL (1, 0%: only the wrong match) |
+| P4 | `3d print living cells` | The 3 bioprinters | — (rule 3: they must be the top 3) | FAIL (10, 0%) | FAIL (59, 100%, but an ordinary 3-D printer in the top 3) |
+| P5 | `test how strong a material is` | 20 strength testers (Instron, fatigue, tensile, hardness, impact, MTS, BioTester, Semtester, ElectroForce) | — | FAIL (1, 0%) | FAIL (22, 60%) |
+| P6 | `keep samples frozen` | 22 freezers (not freeze dryers) | — | FAIL (6, 0%) | FAIL (2, 0%) |
+| P7 | `record brain activity` | 8 neural recording systems (Neuropixel, Plexon, OmniPlex, CerePlex, NeuralGlider, NeuroNexus, EEG) | — | FAIL (3, 0%) | FAIL (3, 13%) |
+| P8 | `grow bacteria` | 18 incubators | — | FAIL (52, 0%) | FAIL (0) |
+| P9 | `copy DNA` | 8 PCR machines and thermal cyclers | — | FAIL (115, 0%) | FAIL (1, 0%) |
+| P10 | `anneal metal` | The 10 furnaces | — | FAIL (129, 20%) | FAIL (4, 0%) |
+| P11 | `slow motion video` | The 5 high-speed cameras (Phantom, Photron) | — | FAIL (21, 0%) | FAIL (6, 0%) |
+| P12 | `heat map of a circuit board` | 9 thermal / infrared cameras | — | FAIL (0) | FAIL (15, 0%) |
+| P13 | `walking gait analysis` | 7 gait, force-plate and motion-capture systems | — | FAIL (9, 0%) | FAIL (10, 29%) |
+| P14 | `thin film deposition` | 15 deposition tools (sputtering, evaporators, ALD, PLD, laser deposition, MBE; not rotary evaporators) | — | FAIL (19, 7%) | FAIL (8, 7%) |
+| P15 | `machine learning` | 44 servers and compute workstations | — | FAIL (36, 2%) | FAIL (18, 2%) |
+| P16 | `oxygen free environment` | 16 glove boxes and anaerobic chambers | — | FAIL (2, 0%) | FAIL (0) |
+| P17 | `lithium battery` | 14 battery tools (battery testers, the pouch-cell line, 18650 cells) | — | FAIL (17, 21%) | FAIL (6, 21%) |
+| P18 | `chemical composition` | 37 analysis instruments (spectrometers, FTIR, Raman, XPS, chromatographs, RGA, XRD, elemental analyser) | — | FAIL (81, 3%) | FAIL (10, 0%) |
+
+**Before the purpose search: 0 / 18** for both searches (measured 2026-12-08). Results after it are recorded below once built.
+
+### Held-out purpose queries (written before the code, never used to tune it)
+
+A query passes if the **top 3 results** are the intended kind of equipment (judged by hand, because there's no fixed expected set). These are run once after the purpose search is finished; the capability map is **not** changed after seeing these results, whatever they are.
+
+| # | Query | Intended equipment |
+|---|---|---|
+| H1 | `measure muscle signals` | EMG systems |
+| H2 | `crash test` | Impact testers (or high-speed cameras) |
+| H3 | `make a prototype part` | 3D printers or machining tools |
+| H4 | `identify an unknown powder` | XRD, spectrometers, elemental analyser |
+| H5 | `sterilize lab tools` | Autoclave, sterilizers |
+| H6 | `airflow around a car` | Wind tunnels |
+| H7 | `nanoparticle size` | Zetasizer, particle sizers |
+| H8 | `solar panel testing` | Solar simulators |
+| H9 | `ultrapure water` | Water purification systems |
+| H10 | `cut aluminum sheet` | Shears, saws, waterjet, laser cutters |
+| H11 | `see inside the body` | Ultrasound, medical imaging |
+| H12 | `check if a part vibrates` | Vibrometers, shakers |
+| H13 | `grow cells for tissue engineering` | Incubators, bioreactor, biosafety cabinets |
+| H14 | `run big simulations` | Servers, compute workstations |
+| H15 | `weigh a tiny sample` | Analytical balances |

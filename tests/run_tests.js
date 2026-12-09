@@ -19,6 +19,11 @@
     Special cases: "asdfgh" must return 0 results; "TEM" has nothing it
     should return, so only rule 2 applies.
 
+  A SECOND suite, PURPOSE_TESTS (decision 59), checks searches that describe
+  what the visitor wants to DO ("separate blood samples", "drone propeller")
+  instead of naming the equipment. It uses the same three rules and is shown
+  in its own table, so the original 15-query score stays comparable.
+
   Each test also states how many listings its "should return" rule matches
   (`expectedCount`, the number written in test_queries.md). If the data or a
   rule changes so the count no longer matches, the test is marked BROKEN
@@ -117,6 +122,93 @@ const TESTS = [
   },
 ];
 
+// ===================== PURPOSE TESTS (decision 59) =====================
+// One entry per row of the "Purpose searches" table in tests/test_queries.md.
+// Written BEFORE the purpose search was built. The visitor describes a need,
+// so most of these words appear in no equipment name at all.
+const notIn = (regex) => (l) => !regex.test(l.name);
+const both = (...rules) => (l) => rules.every((rule) => rule(l));
+
+const PURPOSE_TESTS = [
+  {
+    query: "separate blood samples",
+    expectedCount: 23,
+    shouldReturn: both(nameMatches(/centrifuge|sorvall st8|allegra x-30r/i), notIn(/centrifugal|biomate/i)),
+    mustNotReturn: nothing,
+  },
+  { query: "see bacteria up close", expectedCount: 56, shouldReturn: nameMatches(/microscop|mircoscop/i), mustNotReturn: nothing },
+  {
+    query: "drone propeller",
+    expectedCount: 3,
+    shouldReturn: nameMatches(/wind\s*tunnel/i),
+    // The wrong match the stranger test found (cut-off-name rule, decision 37).
+    mustNotReturn: nameIn("Laser Oscillator/Amplifier Pro"),
+  },
+  {
+    query: "3d print living cells",
+    expectedCount: 3,
+    shouldReturn: nameIn("3D Bio Printer", "BIO X 3D Bioprinter", "Advance Solution Life 3d Print"),
+    mustNotReturn: nothing,
+  },
+  {
+    query: "test how strong a material is",
+    expectedCount: 20,
+    shouldReturn: nameMatches(/instron(?! temp)|fatigue testing|tensile|hardness|test machine|materials test system|biotester|impact tester|semtester|electrolforce/i),
+    mustNotReturn: nothing,
+  },
+  {
+    query: "keep samples frozen",
+    expectedCount: 22,
+    shouldReturn: both(nameMatches(/freezer|cryocube|\bult fz\b/i), notIn(/dryer/i)),
+    mustNotReturn: nothing,
+  },
+  {
+    query: "record brain activity",
+    expectedCount: 8,
+    shouldReturn: nameMatches(/neuropixel|plexon|omniplex|cereplex|neuralglider|electroencephalography|neuronexus/i),
+    mustNotReturn: nothing,
+  },
+  {
+    query: "grow bacteria",
+    expectedCount: 18,
+    shouldReturn: nameMatches(/incubat|incub\b|heracell|hera ?150|hera 160|steri 160|steri-cycle/i),
+    mustNotReturn: nothing,
+  },
+  { query: "copy DNA", expectedCount: 8, shouldReturn: nameMatches(/pcr|thermal cycler|thermo cycler|mastercycler/i), mustNotReturn: nothing },
+  { query: "anneal metal", expectedCount: 10, shouldReturn: nameMatches(/furnace/i), mustNotReturn: nothing },
+  { query: "slow motion video", expectedCount: 5, shouldReturn: nameMatches(/phantom|photron/i), mustNotReturn: nothing },
+  {
+    query: "heat map of a circuit board",
+    expectedCount: 9,
+    shouldReturn: nameMatches(/flir|thermal camera|infrared camera|camera infrared|thermal imager|camera thermal/i),
+    mustNotReturn: nothing,
+  },
+  { query: "walking gait analysis", expectedCount: 7, shouldReturn: nameMatches(/gait|force plate|motion capture|treadmill/i), mustNotReturn: nothing },
+  {
+    query: "thin film deposition",
+    expectedCount: 15,
+    shouldReturn: both(nameMatches(/sputter|evaporator|\bald\b|\bpld\b|laser deposition|epitaxy|cambridge nanotech/i), notIn(/rotary|rotovapor/i)),
+    mustNotReturn: nothing,
+  },
+  {
+    query: "machine learning",
+    expectedCount: 44,
+    shouldReturn: nameMatches(/\bserver\b|deep learning|xeon|threadripper|lambda workstation|poweredge/i),
+    mustNotReturn: nothing,
+  },
+  { query: "oxygen free environment", expectedCount: 16, shouldReturn: nameMatches(/glove ?box|anaerobic|govebox/i), mustNotReturn: nothing },
+  { query: "lithium battery", expectedCount: 14, shouldReturn: nameMatches(/battery|pouch|18650/i), mustNotReturn: nothing },
+  {
+    query: "chemical composition",
+    expectedCount: 37,
+    shouldReturn: both(
+      nameMatches(/spectromet|spectometer|ftir|ft-ir|raman|\bxps\b|esca|chromatograph|\brga\b|x-ray dif|diffractomet|vario el/i),
+      notIn(/refrigerat|particle/i),
+    ),
+    mustNotReturn: nothing,
+  },
+];
+
 // ===================== RUNNING ONE TEST =====================
 
 /** Run one test against the search and work out whether it passes. */
@@ -209,9 +301,13 @@ function addCell(tr, value, className = "") {
   tr.append(td);
 }
 
-/** Draw the side-by-side table, the two summary lines and the Markdown copy. */
-function render(baselineRows, improvedRows) {
-  const tbody = document.querySelector("#results tbody");
+/**
+ * Draw one suite: the side-by-side table, the summary line and the Markdown
+ * copy. `ids` names the page elements for this suite (the 15 original tests
+ * and the purpose tests each have their own).
+ */
+function render(baselineRows, improvedRows, ids) {
+  const tbody = document.querySelector(`#${ids.table} tbody`);
   baselineRows.forEach((b, i) => {
     const a = improvedRows[i];   // "a" = after
     const tr = document.createElement("tr");
@@ -227,7 +323,7 @@ function render(baselineRows, improvedRows) {
 
   const baselineSummary = summarize(baselineRows);
   const improvedSummary = summarize(improvedRows);
-  document.getElementById("summary").textContent =
+  document.getElementById(ids.summary).textContent =
     `Baseline: ${baselineSummary}   →   Improved: ${improvedSummary}`;
 
   // A Markdown version of the results, ready to paste into test_queries.md.
@@ -243,12 +339,12 @@ function render(baselineRows, improvedRows) {
     `**Baseline:** ${baselineSummary}  `,
     `**Improved:** ${improvedSummary}`,
   ].join("\n");
-  document.getElementById("markdown").textContent = markdown;
+  document.getElementById(ids.markdown).textContent = markdown;
 }
 
 // ===================== START =====================
 
-/** Load the data once, run all 15 tests against both searches, draw the results. */
+/** Load the data once, run both suites against both searches, draw the results. */
 async function start() {
   const response = await fetch(DATA_URL);
   if (!response.ok) throw new Error(`Could not load ${DATA_URL} (HTTP ${response.status})`);
@@ -260,6 +356,12 @@ async function start() {
   render(
     TESTS.map((test) => runTest(test, listings, baseline)),
     TESTS.map((test) => runTest(test, listings, improved)),
+    { table: "results", summary: "summary", markdown: "markdown" },
+  );
+  render(
+    PURPOSE_TESTS.map((test) => runTest(test, listings, baseline)),
+    PURPOSE_TESTS.map((test) => runTest(test, listings, improved)),
+    { table: "purpose-results", summary: "purpose-summary", markdown: "purpose-markdown" },
   );
 }
 

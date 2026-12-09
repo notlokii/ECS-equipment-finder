@@ -15,7 +15,7 @@
   <style>
     body { font-family: system-ui, sans-serif; margin: 2rem; color: #1B1F1D; }
     h1 { margin: 0 0 0.25rem; color: #154734; }
-    #summary { font-size: 1.2rem; font-weight: 600; margin: 0.5rem 0 1.5rem; }
+    #summary, #purpose-summary { font-size: 1.2rem; font-weight: 600; margin: 0.5rem 0 1.5rem; }
     table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
     th, td { border: 1px solid #E1E4E0; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
     th { background: #F5F6F4; }
@@ -40,5 +40,17 @@
 
   <h2>Copy into test_queries.md</h2>
   <pre id="markdown"></pre>
+
+  <h2>Purpose searches (decision 59)</h2>
+  <p>Searches that describe what the visitor wants to do, not the equipment's name (most of these words appear in no equipment name). Same three rules. Kept separate so the 15-query score above stays comparable with earlier runs.</p>
+  <p id="purpose-summary">Running…</p>
+  <table id="purpose-results">
+    <thead>
+      <tr><th>Query</th><th>Baseline</th><th>Improved</th><th>Results returned</th><th>Recall</th><th>Top K relevant</th><th>Details</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <h2>Copy into test_queries.md (purpose searches)</h2>
+  <pre id="purpose-markdown"></pre>
 </body>
 </html>
