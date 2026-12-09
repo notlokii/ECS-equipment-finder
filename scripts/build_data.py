@@ -155,7 +155,8 @@ ALIASES = {
     # How to read this block: each comment says where the correct name came
     # from. "Gemini + URL" entries were looked up with an AI tool that had to
     # cite an official UTD page (2026-12-06, see PROMPT_LOG.md).
-    # TODO (me): open each URL and confirm the name is really on the page.
+    # Checked 2026-12-08: all 28 cited URLs were opened again; every page
+    # loaded and shows the name in the order used here (PROMPT_LOG #25).
 
     # --- Order confirmed: Gemini + official URL ------------------------------
     "Fei Baowei": "Baowei Fei",                     # be.utdallas.edu/people/faculty/baowei-fei/
@@ -193,10 +194,12 @@ ALIASES = {
     "Polimyr Dave Dingal": "Polimyr Caesar Dave Dingal",    # profiles.utdallas.edu/davedingal
     "Ware Taylor Hutchins": "Taylor Hutchins Ware",         # websites.utdallas.edu/jonssonADR/jonsson-school-recognition-research-awards/
 
+    # --- Reordered "Last,First Middle" names: order confirmed by hand --------
+    "Bittner Andrew L": "Andrew L Bittner",                 # me.utdallas.edu/staff/ lists "Andrew Bittner" (2026-12-08)
+
     # --- Reordered/repaired: UNVERIFIED (Gemini found no official page) ------
     # Kept because they only reorder words already in the raw data and match
-    # the "Last,First Middle" pattern of their raw cells. Check by hand.
-    "Bittner Andrew L": "Andrew L Bittner",
+    # the "Last,First Middle" pattern of their raw cells.
     "Cheatham James Michael": "James Michael Cheatham",
     "Edwards Kyong C": "Kyong C Edwards",
     "Goodnight John Francis": "John Francis Goodnight",
@@ -224,10 +227,16 @@ ALIASES = {
     # page myself (2026-12-06): it shows "You Li".
     "Li You": "You Li",                             # be.utdallas.edu/people/faculty/li-you/
 
-    # --- Decided by me (2026-12-06) -------------------------------------------
+    # --- Decided by me (2026-12-06), source found 2026-12-08 -------------------
     # Raw "Dong,Qian" (1 row) vs "DONG,QIAN" (1 row); Gemini found no page.
-    # TODO (me): note how I confirmed the order in DECISIONS.md.
-    "Qian Dong": "Dong Qian",
+    # The official faculty page is titled "Dong Qian", and the faculty list
+    # writes "Qian, Dong" (family name first), so the family name is Qian.
+    "Qian Dong": "Dong Qian",                       # me.utdallas.edu/people/faculty/dong-qian/
+
+    # --- Same person, one-row spelling variant (decision 17) ------------------
+    # Same department (Bioengineering); the official page uses only one spelling.
+    "Steven Levene": "Stephen Levene",              # be.utdallas.edu/people/faculty/stephen-levene/ (18 listings vs 1)
+    "Viktor Varner": "Victor Varner",               # be.utdallas.edu/people/faculty/victor-varner/ (11 listings vs 1)
 }
 
 

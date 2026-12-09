@@ -88,7 +88,7 @@ Each department names its columns differently. The pipeline maps them into one s
 ### How inconsistent and missing data was handled
 - **Unknown values:** blank cells, single-space cells, the "Required" placeholder (including typos like "Requied" and "RequiredFrom User"), "NA" and "N/A" all become one empty value. The website shows them as "Not listed".
 - **Whitespace and stray quotes** are cleaned, so identical items are recognised as identical.
-- **Contact names** are written in at least five formats ("First,Last", "LAST,FIRST", lowercase, "Last,First Middle", typos). The pipeline standardizes them to "First Last" and prints every name it can't settle for manual review. 45 hand-checked fixes are applied, most backed by an official UTD page, so **284 raw spellings become 222 people, each shown under exactly one name**.
+- **Contact names** are written in at least five formats ("First,Last", "LAST,FIRST", lowercase, "Last,First Middle", typos). The pipeline standardizes them to "First Last" and prints every name it can't settle for manual review. 47 hand-checked fixes are applied, most backed by an official UTD page, so **284 raw spellings become 220 people, each shown under exactly one name**.
 - **Duplicate rows** are multiple physical units of the same item, not errors. Serial numbers confirm this: in the merged Materials Science listings, 25 rows have readable serials and all are different. Rows identical in every public field become one listing with a **quantity**. 70 listings were merged from 217 rows, and every merged row is listed by its Excel row number.
 - **Nothing is silently dropped.** Every dropped column, blanked value and merged row is printed by the script and summarized in `data/clean/data_quality_report.md`.
 
@@ -140,11 +140,11 @@ Each check was tested by deliberately breaking the output and confirming that it
 
 ## Use of AI tools
 
-Claude Code and Gemini were used throughout. Every use is logged in [PROMPT_LOG.md](PROMPT_LOG.md), including mistakes the AI made and how they were caught. Every design decision is in [DECISIONS.md](DECISIONS.md). AI output was verified by running the code, by tests that break the output on purpose, by an independent rebuild of the pipeline, and by checking AI-cited sources by hand.
+Claude Code and Gemini were used throughout. Every use is logged in [PROMPT_LOG.md](PROMPT_LOG.md), including mistakes the AI made and how they were caught. Every design decision is in [DECISIONS.md](DECISIONS.md). AI output was verified by running the code, by tests that break the output on purpose, by an independent rebuild of the pipeline, and by re-opening every source page an AI cited (all 28 checked on 2026-12-08).
 
 ## Known limitations
-- 11 reordered contact names and one chosen order (Kyle Jones) have no official source yet; they're labelled UNVERIFIED in `scripts/build_data.py`.
-- Spelling variants of the same person that aren't simple reorderings (e.g. Steven/Stephen Levene) are only fixed if spotted by hand.
+- 10 reordered contact names and one chosen order (Kyle Jones) have no official source yet; they're labelled UNVERIFIED in `scripts/build_data.py`.
+- Spelling variants of the same person that aren't simple reorderings are only fixed if spotted by hand (Steven/Stephen Levene and Viktor/Victor Varner were found and fixed this way, decision 17).
 - Equipment descriptions are truncated at 30 characters in the source data; search works around this, but the cards can only show what was recorded.
 - The synonym list is hand-made (5 entries) and will never be complete.
 - Search covers name, manufacturer, model and contact, not location.

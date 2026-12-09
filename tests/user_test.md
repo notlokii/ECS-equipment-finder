@@ -112,9 +112,11 @@ If they used Google or an AI, note it under "Where they hesitated". If they fail
 
 | Task | Succeeded? | Time | What they typed first | Where they hesitated | Quote |
 |---|---|---|---|---|---|
-| 1. Bioprinter | | | | | |
-| 2. Wind tunnel | | | | | |
-| 3. Centrifuge (Bioengineering) | | | | | |
+| 1. Bioprinter | Yes | not recorded | `3d print cells` (also tried `living cells`) | An ordinary 3-D printer ranked #2 and they almost picked it; `living cells` gave a cell counter and "Cell EFFusion" furnaces | "Bioprinting, living cells" |
+| 2. Wind tunnel | No (gave up) | not recorded | `drone propeller` | One wrong result ("Laser Oscillator/Amplifier Pro"), so they assumed UTD had nothing; then `wind speed` showed a speed mixer and two saws first | "Propeller, drone, aerodynamics, airflow" |
+| 3. Centrifuge (Bioengineering) | Yes, using the Bioengineering filter (12 centrifuges) | not recorded | `blood separation` (only "Blood Analyzer"), then `centrifuge` | The first search found only a Blood Analyzer | "Spin, blood, separate" |
+
+Filled in from the friend's write-up (2026-12-08). It didn't record times or every word typed in order, so those are marked "not recorded" or are the searches it mentions. The quotes are the words they said they expected to work, split by task.
 
 ## Ask afterwards
 

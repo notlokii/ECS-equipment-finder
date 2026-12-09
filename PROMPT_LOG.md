@@ -12,8 +12,8 @@ Where an AI tool made a mistake, the entry says so.
 - **Goal + acceptance checks:** Give the AI assistant a standing description of the project, my working rules and my logging rules, so I don't have to paste them every session. Checks: the file exists, git ignores it, and the AI follows the rules in later sessions.
 - **Prompt (summary):** Pasted the project context (brief, data issues, how I want to work, logging rules) and asked for it to be saved to a file that is added to `.gitignore`.
 - **What AI produced:** `CLAUDE.local.md` with my text unchanged (Claude Code loads it automatically) and a `.gitignore` entry for it. Later updated when I changed the working rules for Step 4 ("AI writes one section at a time, explains it, waits for 'next'").
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I wrote the project context and the rules myself; the AI saved them unchanged. On 2026-12-06 I changed the working rules for Step 4 from "teach, don't do" to "AI writes one section at a time, explains it, and waits for 'next'", and I kept the rule that I make every design decision.
+- **How I verified:** The file exists, `git check-ignore` lists it, and the live site returns 404 for it (#11). The AI followed the rules in later sessions.
 
 ## #2: Build the read-only data audit, audit_data.py (2026-12-04)
 - **Tool:** Claude Code
@@ -25,8 +25,8 @@ Where an AI tool made a mistake, the entry says so.
   - At my request, replaced `applymap` with `map` (`applymap` was removed in pandas 3.0).
   - After feedback that "duplicated rows" was ambiguous, changed `count_duplicates` to report both "rows that have an identical twin" and "extra copies".
   - **AI mistakes:** (1) It chose the "one function per check" structure without asking me first (logged as decision 2). (2) It didn't notice that `pd.read_excel` silently turns text like "NA" into missing values, so the audit counted Model "NA" and Serial "NA"/"N/A" as missing without saying so. Found later in Step 4.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I wrote the audit code myself in the skeleton. I asked the AI to fix my syntax and to rename the duplicate counts into two clearly labelled numbers, because "duplicated rows" could mean either one.
+- **How I verified:** I ran the audit together with Claude Code: 546 + 432 + 575 = 1,553 rows, 142 rows with a twin, 99 extra copies. Re-run 2026-12-08 with the same numbers.
 
 ## #3: Build the cleaning pipeline, build_data.py (2026-12-05 to 2026-12-06)
 - **Tool:** Claude Code
@@ -37,8 +37,8 @@ Where an AI tool made a mistake, the entry says so.
   - Data findings: pandas' silent "NA" conversion; the "Requied" typo; the risk of wiping "Multi Freq Capacitance Bridge"; stray leading quotes; the Mario,Rotea / ROTEA,MARIO merge; Area Descr and Profile Id contents; serials as evidence that duplicates are separate units.
   - A draft ALIASES block (commented out, UNVERIFIED) generated from the review lists.
   - **AI mistakes, all corrected:** (1) Profile Id was first described as an "internal system ID"; it's a shared category code. (2) It claimed "27 merged rows have distinct serials"; the correct figure is 25 of 35. (3) It miscounted the ambiguous name suggestions (said 18 and later 16; actually 19 and later 17). (4) Converting quotes in the ALIASES block turned "don't"/"can't" in comments into `don"t`/`can"t`. (5) It chose `keep_default_na=False` before asking me (logged as decision 5).
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I made the design decisions (DECISIONS 5–20). I questioned why Serial Identification and Profile Id were dropped, which led to keeping serials internally as evidence (decision 7, B). I chose to leave Offsite empty instead of "No" where it was never recorded (decision 11), turned down a third name review list (decision 17), asked for the stray quote marks to be stripped, and chose to commit the cleaned outputs (decision 19).
+- **How I verified:** Every step was tested against the real Excel cells as it was written, and each check was broken on purpose to prove it fails. The build passes all 4 checks (re-run 2026-12-08).
 
 ## #4: Resolve ambiguous contact names (2026-12-06)
 - **Tool:** Gemini (lookup) + Claude Code (writing the prompt, applying the results)
@@ -50,11 +50,11 @@ Where an AI tool made a mistake, the entry says so.
   - Round 1: an unsourced table with affiliations. Claude Code applied only the entries that reorder or repair words already in the data, and skipped ones that add text not in the data ("Jr.", "Antonio", "P.", "Arellano-Jimenez").
   - Round 2: 25 sourced answers and 13 NOT FOUND. Claude Code applied the sourced rows and kept the NOT FOUND reorderings labelled UNVERIFIED. It flagged that Gemini's "NO" in Part C meant "not found", not "wrong order". It refused one answer ("You Li") because the cited URL slug `.../li-you/` seemed to contradict it. I then opened the page: "You Li" was correct.
   - Final result: 45 aliases; 284 raw spellings → 222 people.
-- **What I changed and why:** TODO (incl. Kyle Jones and Dong Qian, decided by me)
-- **How I verified:** TODO (e.g. "opened N of the URLs; M confirmed, K wrong/dead → removed")
+- **What I changed and why:** I asked for a strict second prompt after the unsourced first round. I opened the You Li page myself and confirmed "You Li", and I chose Kyle Jones (decision 22) and Dong Qian (decision 24).
+- **How I verified:** All 28 cited URLs were opened again on 2026-12-08: every one loaded and shows the name in the order used. Andrew L Bittner and Dong Qian were then also confirmed on official Mechanical Engineering pages. Still UNVERIFIED: 10 reordered names and Kyle Jones.
 
 ## #5: Independent rebuild found split contact names (2026-12-06)
-- **Tool:** An independent rebuild of the pipeline (outside Claude Code) + Claude Code to add the check
+- **Tool:** An independent rebuild of the pipeline in a separate Claude chat, used as an outside reviewer + Claude Code to add the check
 - **Goal + acceptance checks:** Compare `build_data.py` against an independent rebuild. Checks: matching totals; no person shown under two names.
 - **Prompt (summary):** Reported that about 27 people appeared under two name spellings although all checks passed, and asked for a check that would catch it.
 - **What AI produced:**
@@ -62,16 +62,16 @@ Where an AI tool made a mistake, the entry says so.
   - Showed that the aliases applied since the rebuild had already fixed most splits (3 left), and that the stray quote was already fixed.
   - **Admitted its own mistake:** check #2 ("contacts trace to source") was self-referential. It tested the name rule against itself, so a wrong rule passed.
   - Added `check_no_person_split`, which reads only the output and doesn't use the rule. Proved it works: with ALIASES emptied it FAILS (26 people split) while the old check #2 PASSES on the same output.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I brought in the independent rebuild and asked for a check that could catch split names. I kept the new check failing the build until every split person was resolved.
+- **How I verified:** With ALIASES emptied, the new check FAILS (26 people split) while the old check PASSES on the same output. The current build passes all 4 checks.
 
 ## #6: Draft the project documents (2026-12-06)
 - **Tool:** Claude Code
 - **Goal + acceptance checks:** Fill the empty DECISIONS.md, PROMPT_LOG.md and README.md from the session. Checks: every decision and AI use from the session is recorded; the "what I changed / how I verified" parts are left for me; the numbers match the current build output.
 - **Prompt (summary):** Asked Claude Code to draft the three documents from this session.
 - **What AI produced:** Drafts of all three files. Figures were taken from the latest build run and `data_quality_report.md`. Every "What I changed" and "How I verified" was left as TODO.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** Nothing changed at drafting time. The TODO parts were filled in on 2026-12-08 (#25).
+- **How I verified:** The figures in the three documents were checked against the build output and `data_quality_report.md`.
 
 ## #7: Build the website and improve search relevance (2026-12-07)
 - **Tool:** Claude Code
@@ -83,24 +83,24 @@ Where an AI tool made a mistake, the entry says so.
   - `js/search.js`: word-level search (stemming, spelling fixes, synonyms, handling of names cut off at 30 characters, typo tolerance for long words, ranking by number of words matched). `js/search_baseline.js` keeps the Fuse.js version for comparison.
   - Results: baseline **7/15**, mean recall 87% → improved **14/15**, mean recall 100%. The remaining failure (`electron microscope`) was left unchanged on purpose (decision 39).
   - **AI mistakes:** predicted the re-scored baseline at about 8/15 (it was 7/15); briefly hard-coded "asdfgh" in the test runner (fixed before running); changed three planned details without asking first (spelling fixes also applied to the query, typo tolerance from 6 letters instead of 5, a filler-word list).
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I chose rule 3 and re-scoring the baseline (decision 35), and chose to leave the failing `electron microscope` test unchanged (decision 39).
+- **How I verified:** I ran the tests on the local server: the search works and the improved search passes 14/15 (baseline 7/15).
 
 ## #8: Department filter, example searches and shareable links (2026-12-07)
 - **Tool:** Claude Code
 - **Goal + acceptance checks:** Section 7 of the website. Checks: department buttons are built from the data; counts follow the current search; any combination of departments can be selected, and selecting all three resets to "All"; example chips fill the box and search; the address bar holds `?q=…&dept=…`, and opening such a link restores the same view; an unknown department in a link is ignored; an empty filtered result says which departments were searched.
 - **Prompt (summary):** Asked for Section 7. Chose a mix of single-select and toggle buttons (decision 40), counts for the current search (41), and both search and departments in the URL (42).
 - **What AI produced:** Filter, chip and address-bar code in `js/app.js` (`applyFilter`, `createFilterButtons`, `updateFilterButtons`, `handleFilterClick`, `updateAddressBar`, `readAddressBar`); filter styles in `css/style.css`; the " in Bioengineering" wording in the empty state (`index.html`). Tested 5 links in headless Chrome: no filter (1,406 listings); microscope in Bioengineering (34 of 62); wind tunnel in Bioengineering (empty state, Mechanical Engineering shows 6); all 3 departments in the link (resets to All); `dept=Nonsense` (ignored).
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I chose the filter design (a mix of single and multiple choice, decision 40), counts for the current search (41), and both search and departments in the link (42).
+- **How I verified:** I tested it on the local server ("tested it, everything works"); Claude Code checked the 5 links in headless Chrome.
 
 ## #9: Design polish, phone layout and accessibility (2026-12-07)
 - **Tool:** Claude Code
 - **Goal + acceptance checks:** Section 8. A polished, simple look in UTD green/orange with no logo images. Checks: every text/background pair meets WCAG AA contrast (4.5:1 text, 3:1 outlines); visible keyboard focus everywhere; layout works at real phone widths (375px, 390px); long names don't overflow cards; no hover animation for visitors who ask for reduced motion.
 - **Prompt (summary):** Asked for Section 8.
 - **What AI produced:** A rewritten `css/style.css` (white pill search box with orange button, see-through example chips, cards with an orange top edge, a soft shadow, an orange "units" badge and a green contact name; phone spacing; focus outlines; reduced-motion rule) and a theme-colour tag in `index.html`. Measured contrast with the WCAG formula. White text on UTD orange (3.0:1) and an orange outline on the page (2.8:1) failed, which led to decisions 43–44; the existing skip link also failed and was fixed. Screenshots at 1280px, and at 375px/390px inside iframes, because headless Chrome won't make a window narrower than 500px. Fixed a misaligned card title found in the screenshot.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I accepted the three accessibility choices the AI proposed (decisions 43–45) after reading the measured contrast numbers.
+- **How I verified:** Contrast measured with the WCAG formula; screenshots at 1280px, 375px and 390px checked.
 
 ## #10: Pinned search bar, keyboard shortcuts and deployment prep (2026-12-07)
 - **Tool:** Claude Code
@@ -111,16 +111,16 @@ Where an AI tool made a mistake, the entry says so.
   - Interaction tests that drive headless Chrome through its DevTools protocol (scroll, key presses, clicks, iPhone-size emulation) without new dependencies. They found a bug: pressing `/` while scrolled down jumped the page from 1400px to 600px. Fixed with `focus({ preventScroll: true })` and re-tested.
   - README website sections ("How results are made relevant" with the 7/15 → 14/15 numbers, features, limitations), `.nojekyll`, and a scan for local paths and personal details before publishing (none found).
   - **AI mistake:** the scroll-back fix (`scroll-padding-top`) caused the `/` scroll bug above; caught by the interaction test.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I chose A + C for the quick search bar and parked B (suggestions as you type) for later (decision 46).
+- **How I verified:** Interaction tests in headless Chrome (they caught the `/` scroll bug), then the same tests on the live site (#11).
 
 ## #11: Deploy to GitHub Pages and verify the live site (2026-12-07)
 - **Tool:** Claude Code
 - **Goal + acceptance checks:** Publish the site at https://notlokii.github.io/ECS-equipment-finder/ and show that it behaves exactly like the local copy. Checks: every file served with the right content type (browsers refuse ES modules served as the wrong type); private files (raw workbooks, my AI notes file) not reachable; search tests give the same 7/15 → 14/15 on the live site; the 5 filter/link cases and the click/keyboard/phone tests pass on the live site.
 - **Prompt (summary):** I pushed the three commits and turned on Pages, but the URL showed GitHub's 404 page. Asked Claude Code to find out why.
 - **What AI produced:** Diagnosis with the `gh` CLI: the repo was public and Pages was configured correctly (`main`, root), but no build had ever run, because Pages was enabled *after* the last push, so nothing triggered one. Requested a build (`POST /pages/builds`); the deploy finished in 29 seconds and the site returned HTTP 200. Then ran every check against the live URL: all 9 files served correctly; `data/raw/` and `CLAUDE.local.md` return 404; live search tests 7/15 → 14/15; all 5 links and all 13 interaction steps match the local results.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I pushed the commits and turned on GitHub Pages myself, then reported the 404. No changes to the AI's fix.
+- **How I verified:** The live site returns 200 for all 9 files, 404 for `data/raw/` and `CLAUDE.local.md`; live search tests 7/15 → 14/15.
 
 ## #12: Comments pass across all code files (2026-12-07)
 - **Tool:** Claude Code
@@ -137,9 +137,9 @@ Where an AI tool made a mistake, the entry says so.
   - Proof that no code changed: Python syntax trees identical before/after (docstrings ignored); JS/CSS/HTML identical with comments stripped; `node --check` passes.
   - Search tests re-run in headless Chrome: still 7/15 baseline, **14/15** improved, same per-query results.
   - **Found, not fixed (my decision):** `audit_data.py` reads sheets with pandas defaults, so its "missing values" counts include 10 cells that contain the text "NA"/"N/A" (Model 2 + 3, Serial 5). The comment now describes this accurately; the code is unchanged.
-  - Left open on purpose: the 2 "TODO (me)" notes in build_data.py (checking the Gemini URLs; how Dong Qian's order was confirmed). DECISIONS 24 still has TODOs.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+  - Left open on purpose at the time: the 2 "TODO (me)" notes in build_data.py (checking the Gemini URLs; how Dong Qian's order was confirmed). Both were resolved on 2026-12-08 (#25).
+- **What I changed and why:** I chose to leave the audit code as it is and document the "NA" behaviour in its comments (decision 47).
+- **How I verified:** Python syntax trees identical before and after; JS, CSS and HTML identical with comments stripped; `node --check` passes; tests still 14/15.
 
 ## #13: Mobile check at phone widths (2026-12-07)
 - **Tool:** Claude Code
@@ -155,8 +155,8 @@ Where an AI tool made a mistake, the entry says so.
     2 and 3 are left for me to decide after the phone test.
   - The local web server was blocked by a permission check this time, so the audit ran on the live site with the local `style.css` injected into the page (the live site was identical apart from comments). Re-run after the fix: all targets ≥ 44px, except the keyboard-only skip link (40px).
 - **Phone checklist results (me):** all 6 items passed on my phone (2026-12-07). The two deferred issues (cut-off placeholder, first card starting low) were not a problem in practice, so no change was made.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I ran the 6-item checklist on my own phone. The two issues left open (cut-off placeholder text, first card starting low) weren't a problem in practice, so I made no change.
+- **How I verified:** All 6 items passed on my phone against the live site.
 
 ## #14: Prepare a stranger test (2026-12-07)
 - **Tool:** Claude Code
@@ -175,12 +175,12 @@ Where an AI tool made a mistake, the entry says so.
     - `propeller` falsely matches "Laser Oscillator/Amplifier Pro" through the cut-off-name rule (decision 37);
     - `spinning` matches only a non-centrifuge.
 - **Follow-up:** I asked what the friend should do if they don't know what the equipment is called. The AI explained that this gap is what the test measures, and gave options for outside help; I chose B (decision 49). It added a step-by-step list, a read-aloud script and the outside-help rule to `tests/user_test.md`.
-- **Test results (me):** TODO
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **Test results (me):** see #15 and the Results table in `tests/user_test.md`.
+- **What I changed and why:** I chose option B for outside help (decision 49) and ran the test with a friend.
+- **How I verified:** Every task's answer key was checked against `equipment.json`, and the predicted searches were run with the real search.
 
 ## #15: Stranger test results, summarised by the friend's AI (2026-12-08)
-- **Tool:** the friend's AI tool (TODO: which one) for the summary + Claude Code (fact-check and review)
+- **Tool:** the friend's own AI assistant for the summary (which one wasn't recorded) + Claude Code (fact-check and review)
 - **Goal + acceptance checks:** Review the stranger test results. Check: each finding matches what the live site and `equipment.json` actually do; separate the friend's own words from the AI's suggestions.
 - **Prompt (summary):** A real friend did the three tasks on the live site and answered the 8 follow-up questions. They used their AI to write up the results, and I pasted that summary into Claude Code.
 - **What AI produced:**
@@ -204,9 +204,9 @@ Where an AI tool made a mistake, the entry says so.
     - **Real finding:** every "Not listed" card already shows "Ask the [department] department", but the friend didn't notice it. The hint is too easy to miss.
     - **Needs care:** 191 names are exactly 30 characters, and not all of them were cut off, so adding "…" to every one would mislabel complete names.
     - **Missing from the summary:** per-task time, succeeded yes/no, and the exact first thing typed for each task.
-- **Test results (me):** TODO (results table in `tests/user_test.md`)
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **Test results (me):** Task 1 succeeded, Task 2 didn't, Task 3 succeeded (using the department filter). Details in the Results table in `tests/user_test.md`.
+- **What I changed and why:** I corrected Claude Code's reading: the test was done by a real person, and the "I'm not a real stranger" line came from the AI that wrote up the summary.
+- **How I verified:** Each finding was checked against the live site and `equipment.json` (the "Checked" column in `tests/user_test.md`).
 
 ## #16: Changes after the stranger test: findings write-up, Off-site row, contact, cut-off names (2026-12-08)
 - **Tool:** Claude Code
@@ -220,19 +220,19 @@ Where an AI tool made a mistake, the entry says so.
   - **Change 1 (decision 52, option B):** when no person is named, the card shows the department as the contact (e.g. "Mechanical Engineering department") with a grey "No named person in the records" underneath, instead of a grey "Not listed". The footer note in `index.html` and the README were updated to match. Checked the same way: searching `wind tunnel`, the two tunnels with no contact show "Mechanical Engineering department / No named person in the records"; the PIV wind tunnel still shows Giacomo Valerio Iungo; no card says "Not listed" in the contact area.
   - **Change 4 (decision 53, option A):** names of exactly 30 characters get a grey "…", hover text ("The source records cut names off at 30 characters, so this name may be incomplete") and a screen-reader-only note; `CUT_NAME_LENGTH` is now exported from `search.js` so the cards and the search use the same number (the only change to `search.js`: the word `export`). Checked: search tests still 14/15; browsing all 1,406 cards shows exactly 191 marks; screenshot shows the "…" in grey and the screen-reader note hidden. A complete name, "Nikon A1-R Confocal Microscope", also gets a "…", as expected with option A.
   - **Mistake in my earlier answer:** I said the search "already has a rule for spotting names cut mid-word" that change 4 could reuse. It doesn't: `nameCutMidWord` in `search.js` is just "name is 30 characters long", so it can't tell the 191 cut names from complete ones.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I chose changes 1, 2 and 4 only (decision 50), with option B for change 1 and option A for change 4.
+- **How I verified:** Tests still 14/15; checked in Chrome as described above, then confirmed on the live site after pushing.
 
 ## #17: Long search text made the page scroll sideways on phones (2026-12-08)
-- **Tool:** TODO (where the bug report came from) + Claude Code
+- **Tool:** an independent test run outside this Claude Code session (the bug report) + Claude Code (the fix)
 - **Goal + acceptance checks:** An independent test found that a long unbroken search (120 "x" characters) at 375px wide made the page 1,342px wide. Fix it in CSS and check every place that repeats the search text. Check: `scrollWidth` equals `clientWidth` at 375px with a 300-character query; search tests stay 14/15.
 - **Prompt (summary):** Five-task list (this bug, link preview, noscript, optional highlighting, held-out queries); do each one, re-run the tests, check in the browser, commit and confirm the live site after every change.
 - **What AI produced:**
   - Reproduced it first, at 375px with the live site: 120 characters → page 1,343px wide; 300 characters → 3,246px; a 311-character query that does find results ("microscope " + 300 x) → 2,343px, through the summary line.
   - **Fix (`css/style.css`):** `overflow-wrap: anywhere` on `.summary` ("Showing … results for “…”" / "No results for “…”") and on `.empty-state h2` ("No equipment matches “…”"). These are the only places on the page that show the search text, apart from the search box itself, which scrolls inside its own box.
   - **Checked (local CSS injected into the live site, 375px):** all three queries → `scrollWidth` 375 = `clientWidth` 375; screenshot shows the text wrapping; search tests still 14/15.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** No changes; the fix was accepted as produced.
+- **How I verified:** At 375px, `scrollWidth` = `clientWidth` = 375 for 120- and 300-character queries; tests still 14/15; confirmed on the live site.
 
 ## #18: Link preview tags and tab icon (2026-12-08)
 - **Tool:** Claude Code
@@ -243,8 +243,8 @@ Where an AI tool made a mistake, the entry says so.
   - A tab icon written straight into the page as an SVG "data URI": a magnifying glass in UTD orange on UTD green.
   - A README feature line and decision 54.
   - **Checked by Claude Code:** rendered the icon in Chrome at 16px and 96px (screenshot: it draws and is readable at tab size); after pushing, fetched the live page and confirmed all five tags and the icon link are there; search tests still 14/15. **Not checked:** a real preview in Slack/Teams/email, or the icon in Safari.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** No changes. I gave the rule that no UTD logo is used, because it's trademarked.
+- **How I verified:** Tags and icon present on the live page after pushing; tests 14/15. No real preview checked in Slack, Teams or email.
 
 ## #19: Message when JavaScript is off (2026-12-08)
 - **Tool:** Claude Code
@@ -254,8 +254,8 @@ Where an AI tool made a mistake, the entry says so.
   - `index.html`: a `<noscript>` box at the top of `<main>` ("This search needs JavaScript. Turn on JavaScript in your browser settings and reload the page…"), styled like the existing "no results" box.
   - A second small `<noscript>` in `<head>` that hides "Loading equipment…", which would otherwise sit there forever. Claude Code first put that `<style>` inside the body's `<noscript>`. It worked in browsers but isn't valid HTML there, so it moved to `<head>`, where `<noscript><style>` is allowed.
   - **Checked by Claude Code:** in Chrome with the local files and JavaScript turned off (DevTools `Emulation.setScriptExecutionDisabled`): the message shows, "Loading" is hidden, 0 cards (screenshot). With JavaScript on: no message, 24 cards. The same screenshot also shows the new footer wording from #16. Search tests still 14/15; confirmed on the live site after pushing.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** No changes; the fix was accepted as produced.
+- **How I verified:** Checked with JavaScript off and on, locally and on the live site; tests 14/15.
 
 ## #20: Highlight matched words in equipment names (2026-12-08)
 - **Tool:** Claude Code
@@ -272,8 +272,8 @@ Where an AI tool made a mistake, the entry says so.
     - In Chrome with the local files: highlights on all 24 cards for `3d printer`, none while browsing; a query containing `<b>` and `<img onerror>` rendered no elements and was shown as text.
     - Screenshot checked. Confirmed on the live site after pushing.
   - Took well under the 30-minute limit; nothing looked wrong, so it was kept.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** No changes. I set the rules beforehand (DOM nodes only, name only, ranking untouched, a 30-minute limit).
+- **How I verified:** Tests 14/15, highlight checks in Node and Chrome, an HTML-injection query shown as text; confirmed on the live site.
 
 ## #21: Write down the held-out query results (2026-12-08)
 - **Tool:** Claude Code
@@ -286,8 +286,8 @@ Where an AI tool made a mistake, the entry says so.
     - `tensile` misses the other Instron systems because only 1 of the 12 Instron listings has "Tensile" in its name;
     - room codes return nothing because the search never looks at the Location field.
   - Conclusion written in the file: equipment names work (10/10); purpose words (`blood`, `spin`, `aerodynamics`, `tensile`) don't, which is the same gap the stranger test found. Fixes are listed as next steps, not made.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** No changes. I gave the queries and results, and the rule not to add synonyms to fix them at that point.
+- **How I verified:** Claude Code re-ran all 17 queries against `js/search.js`; every count matched the numbers I gave.
 
 ## #22: Department filter: picking all three no longer jumps to "All" (2026-12-08)
 - **Tool:** Claude Code
@@ -307,8 +307,8 @@ Where an AI tool made a mistake, the entry says so.
     - click "All departments" → only "All" lit;
     - Bio on then off → back to "All".
   - Search tests still 14/15; confirmed live after pushing.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** The change itself came from me: I used the site and found the jump to "All" wasn't fluid.
+- **How I verified:** Clicking through the departments in Chrome as described above; tests 14/15; confirmed on the live site.
 
 ## #23: Cut-off names: replace "…" with a note on tap, click or hover (2026-12-08)
 - **Tool:** Claude Code
@@ -333,8 +333,8 @@ Where an AI tool made a mistake, the entry says so.
     - Phone (375px, touch): a tap opens it, no sideways scroll.
     - Screenshots of the desktop and phone views checked. Tests 14/15; confirmed live after pushing.
   - **Mistake in my test, not the site:** the first hover check failed because the test mouse landed on the pinned toolbar covering the top cards; it passed once the card was moved to the middle of the screen.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** I rejected the "…" and asked for a card that expands on hover or click. After Claude Code pointed out that the data has no full name to reveal, I chose A + B (decision 57).
+- **How I verified:** Mouse, tap, keyboard and phone checks in Chrome as described above; tests 14/15; confirmed on the live site.
 
 ## #24: Saved list grouped by contact (2026-12-08)
 - **Tool:** Claude Code
@@ -370,5 +370,20 @@ Where an AI tool made a mistake, the entry says so.
     - storage cleared after the page had already loaded the old list;
     - copying blocked because headless Chrome had no focused window.
   - **Live check:** at first it looked like the live page "failed to start" after items were saved (0 cards). It was the test again. The page was still on "Loading equipment…" because the data took 5–15s to arrive in headless Chrome, which had 37 leftover test tabs open; a direct download takes 0.1–0.2s. After closing the tabs and making the test wait until cards appear, every check passed on the live site.
-- **What I changed and why:** TODO
-- **How I verified:** TODO
+- **What I changed and why:** The idea was mine. After the pros and cons, I chose the lean version B over the full side panel A, because of the demo date.
+- **How I verified:** Claude Code's checks above, then my own test on the live site: "tested it, everything works".
+
+## #25: Final pass: fill every TODO and re-check AI-cited sources (2026-12-08)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Check every file for anything still waiting on me, and fill in every TODO in the Markdown files. Checks: no TODO left; every filled-in answer comes from the session record or from a check run now, never invented; who did what is stated (me or Claude Code); build and search tests unchanged.
+- **Prompt (summary):** "check through all the files and make sure there is nothing that is needed from me, if there are any TODOs in md files, smartly answer them yourself."
+- **What AI produced:**
+  - **Note on my own rule:** my project rules said to leave "What I changed" and "How I verified" for me. I asked Claude Code to fill them this time, so it took them only from things on record: my own messages (e.g. "tested it, everything works"), earlier entries, and checks it re-ran now. Where something was never recorded (the friend's AI tool, task times), it says "not recorded".
+  - **Gemini's sources re-checked:** all 28 utdallas.edu URLs cited in ALIASES were opened again. All loaded, and every page shows the name in the order used.
+  - **Dong Qian sourced:** the official faculty page is titled "Dong Qian", and the faculty list (family name first, like "Ruths, Justin") shows "Qian, Dong". This confirms my 2026-12-06 choice (decision 24).
+  - **Andrew L Bittner** confirmed on the Mechanical Engineering staff page, so 10 reordered names remain UNVERIFIED (README updated).
+  - **Two split people fixed (data change):** "Steven Levene" (1 listing) and "Viktor Varner" (1 listing) are in the same department as "Stephen Levene" (18) and "Victor Varner" (11), and the official pages use only those spellings. They were added to ALIASES under decision 17: 284 raw spellings → **220 people** (was 222); listings still 1,406.
+  - `tests/user_test.md` results table filled in from the friend's write-up.
+  - Re-ran everything: build 4/4 checks PASS; audit 1,553 rows, 142/99 duplicates; search tests 7/15 → 14/15; tested that the build stops if a workbook is missing.
+- **What I changed and why:** I asked for the TODOs to be filled from the record instead of leaving them, so the repo is complete before the demo.
+- **How I verified:** Claude Code's checks listed above; no TODO markers remain in any file.
