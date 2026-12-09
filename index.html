@@ -6,6 +6,7 @@
     css/style.css            how it looks
     js/app.js                what it does (loads the data, shows cards, reacts to the visitor)
     js/search.js             the search logic (shared with tests/run_tests.html)
+    js/capabilities.js       what each kind of equipment is for (purpose search and the need tiles)
     js/saved.js              the saved list: "Save" on cards, grouped by contact
     js/search_baseline.js    the first version (Fuse.js), kept only for the before/after tests
     lib/fuse.min.mjs         Fuse.js 7.5.0 (unmodified copy), used only by search_baseline.js
@@ -117,6 +118,28 @@
       </div>
     </noscript>
 
+    <!-- ===================== BROWSE BY WHAT YOU NEED (decision 59) =====================
+         For visitors who don't know what a machine is called. Shown only while
+         the search box is empty. app.js draws one tile per need in
+         js/capabilities.js; a click shows exactly that need's equipment. -->
+    <section class="needs" id="needs" aria-labelledby="needs-title" hidden>
+      <h2 class="needs__title" id="needs-title">Not sure what it's called? Start from what you need to do</h2>
+      <ul class="needs__grid" id="needs-grid"></ul>
+      <!-- Only the first tiles are shown at first, so the equipment list stays
+           near the top of the page; this button shows the rest. -->
+      <button class="needs__more" id="needs-more" type="button" aria-expanded="false" aria-controls="needs-grid"></button>
+    </section>
+
+    <!-- Shown instead of the tiles after one is clicked: which need is being
+         shown, what that equipment is for, and the way back. -->
+    <section class="need-banner" id="need-banner" aria-labelledby="need-title" hidden>
+      <p class="need-banner__eyebrow">Showing equipment for</p>
+      <!-- tabindex="-1": app.js moves focus here after a tile click (not reachable with Tab). -->
+      <h2 class="need-banner__title" id="need-title" tabindex="-1"></h2>
+      <p class="need-banner__blurb" id="need-blurb"></p>
+      <button class="need-banner__back" id="need-back" type="button">← All needs</button>
+    </section>
+
     <div class="toolbar">
       <!-- Department filter buttons are created by app.js from the data, so
            they always match the departments (and counts) actually present. -->
@@ -126,6 +149,12 @@
            search without the visitor having to look for it. -->
       <p class="summary" id="result-summary" aria-live="polite">Loading equipment…</p>
     </div>
+
+    <!-- After a typed search that describes a need ("separate blood samples"),
+         says which needs it was read as, so suggested equipment whose name
+         shares no word with the search isn't a mystery. Each need is a button
+         that shows only that need's equipment. Drawn by app.js. -->
+    <p class="purpose-note" id="purpose-note" hidden></p>
 
     <!-- One card per listing is added here by app.js. -->
     <ul class="results" id="results"></ul>
@@ -198,6 +227,9 @@
       <!-- .card__title holds the name and, for names cut off at 30 characters,
            the small note that explains it (decision 57). -->
       <div class="card__title"><h2 class="card__name"></h2></div>
+      <!-- "Suggested for: Separate samples": only on cards found by what the
+           visitor described, not by a word in the name (decision 59). -->
+      <p class="card__suggested"></p>
       <dl class="card__details">
         <div class="card__row"><dt>Manufacturer</dt><dd data-field="manufacturer"></dd></div>
         <div class="card__row"><dt>Model</dt><dd data-field="model"></dd></div>

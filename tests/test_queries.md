@@ -125,7 +125,11 @@ These 18 tests were written **before** the purpose search was built (committed o
 | P17 | `lithium battery` | 14 battery tools (battery testers, the pouch-cell line, 18650 cells) | — | FAIL (17, 21%) | FAIL (6, 21%) |
 | P18 | `chemical composition` | 36 analysis instruments (spectrometers, FTIR, Raman, XPS, chromatographs, RGA, XRD, elemental analyser). **Corrected from 37:** the first version's pattern for "XPS" also matched a "Dell XPS" laptop, a mistake in the test, not a change made to help the search pass | — | FAIL (81, 3%) | FAIL (10, 0%) |
 
-**Before the purpose search: 0 / 18** for both searches (measured 2026-12-08). Results after it are recorded below once built.
+**Before the purpose search: 0 / 18** for both searches (measured 2026-12-08).
+
+**After the purpose search: 18 / 18, mean recall 100%** (2026-12-08, `tests/run_tests.html`, second table). The 15 tests above stay at **14 / 15**. This is the tuning set, so passing it is expected: the capability map was adjusted until it passed. Two of those adjustments are worth knowing about:
+- P18's count was corrected from 37 to 36 because the test was wrong (see the table), not the search.
+- Two microscope accessories that I'd first excluded from "See tiny details" were put back, because the expected set for P2 had been written first and included them. The test decided, not the code.
 
 ### Held-out purpose queries (written before the code, never used to tune it)
 
@@ -148,3 +152,34 @@ A query passes if the **top 3 results** are the intended kind of equipment (judg
 | H13 | `grow cells for tissue engineering` | Incubators, bioreactor, biosafety cabinets |
 | H14 | `run big simulations` | Servers, compute workstations |
 | H15 | `weigh a tiny sample` | Analytical balances |
+
+#### Held-out results (run once, 2026-12-08, capability map frozen in commit 4132ba0)
+
+"Before" is the word search as it was before the purpose search (commit 10e2205), run on the same queries afterwards for comparison. **Pass** = all of the top 3 are the intended kind; **Partial** = 2 of 3; **Fail** = fewer.
+
+| # | Query | Need recognised | Top 3 after | Before | After |
+|---|---|---|---|---|---|
+| H1 | `measure muscle signals` | Measure muscle activity | Ultrasonic velocity measurement, EMG recording system, Trigno (EMG) | Fail (oscilloscopes) | **Partial**: #1 matched the word "measure" |
+| H2 | `crash test` | none | Fatigue testing machines | Fail | **Fail**: strength testers, but no impact tester |
+| H3 | `make a prototype part` | 3D print & prototype | 3D printers | Fail (polisher, laser) | **Pass** |
+| H4 | `identify an unknown powder` | Find out what it's made of | Spectrometers (Dielectric, GC Mass, high-temperature cell) | Fail (0 results) | **Pass** |
+| H5 | `sterilize lab tools` | none | Lathe, "Tooling Tool", lab load system | Fail | **Fail**: no sterilizing need in the map |
+| H6 | `airflow around a car` | Airflow & fluid flow | Airflow Bench, Round Split-Tubular **Furnace**, Subsonic Wind Tunnel | Fail | **Partial**: the furnace matched "around" → "Round" |
+| H7 | `nanoparticle size` | Measure particles & aerosols | Zetasizers | Fail (0 results) | **Pass** |
+| H8 | `solar panel testing` | Batteries, electrochemistry & solar | Lab **Battery** Testing System, two solar simulators | Fail (fatigue testers) | **Partial**: battery tester ranked first |
+| H9 | `ultrapure water` | none | Water conditioner, water chillers | Fail | **Fail**: no water-purification need in the map |
+| H10 | `cut aluminum sheet` | Cut, machine & weld | Pouch-forming sheet cutter, two lathes | Fail | **Fail**: lathes don't cut sheet |
+| H11 | `see inside the body` | none | "Microscope Body Stemi 508" (only result) | Fail | **Fail**: no medical-imaging phrase for this wording |
+| H12 | `check if a part vibrates` | Vibration & sound | Polisher "and parts", Scanning Vibrometer, vibration isolation table | Fail | **Fail**: only the vibrometer fits |
+| H13 | `grow cells for tissue engineering` | Grow & handle cells | Cell culture incubator, cell counter, cell-culture centrifuge | Partial | **Pass** (all cell-culture equipment) |
+| H14 | `run big simulations` | Track how people move, Computing | Driving simulator, Plexon simulator, solar simulator | Fail | **Fail**: "simulator" in names outranks the computing need |
+| H15 | `weigh a tiny sample` | See tiny details, Weigh, mix & prepare | Analytical balances | Fail | **Pass** |
+
+**Before: 0 pass, 1 partial, 14 fail. After: 5 pass, 3 partial, 7 fail.**
+
+**What this shows:** when a query uses words the map has (muscle, prototype, unknown, particle, solar, cells, weigh), the right equipment now comes up, even for wording it was never tuned on. It fails in two ways:
+1. **The need isn't in the map at all** (sterilizing, water purification, crash/impact, "inside the body"). A hand-written map only knows what someone wrote into it.
+2. **A literal name match outranks the purpose match** (H1 "measure", H6 "around" → "Round", H8, H12 "parts", H14 "simulator"). This is by design: a listing that contains the visitor's own words ranks above one suggested by purpose, because that's what makes the name searches in the first 15 tests keep working. The trade-off is that a stray word match can push a suggestion down to #2 or #3. The right equipment is still on the first screen in every Partial case.
+
+**Not changed after seeing these.** Fixing them now would make these 15 pass and tell us nothing; they're listed as next steps (a sterilizing / water / imaging need, and a check of the name-vs-purpose order on new queries).
+

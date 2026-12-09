@@ -7,7 +7,8 @@
 
   Order of this file (top to bottom = general to specific):
     design tokens -> base -> accessibility helpers -> banner (title, pinned
-    search bar, example chips) -> filters and summary -> cards -> paging,
+    search bar, example chips) -> browse by need -> filters and summary ->
+    purpose note -> cards -> paging,
     empty state, footer -> phone layout -> touch screens -> reduced motion.
 
   Accessibility rules this file follows (checked with the WCAG contrast
@@ -261,6 +262,100 @@ body {
 }
 
 /* ===================== FILTERS AND SUMMARY ===================== */
+/* ===================== BROWSE BY WHAT YOU NEED (decision 59) =====================
+   Tiles shown while the search box is empty, and the banner that replaces
+   them once one is chosen. Same white cards and green text as the rest of
+   the page, so they read as part of it rather than as an advert. */
+.needs { padding-top: 1.5rem; }
+.needs__title,
+.need-banner__title {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+  color: var(--utd-green);
+}
+/* Same auto-fill grid idea as the cards, narrower: 1 column on a phone,
+   up to 4 on a wide screen. */
+.needs__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.6rem;
+}
+.needs__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.7rem 0.9rem;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--utd-green);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.needs__tile:hover { border-color: var(--utd-green); background: #F7FAF8; }
+.needs__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.needs__label { font-weight: 650; color: var(--utd-green); }
+.needs__count {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.needs__blurb { font-size: 0.85rem; line-height: 1.4; color: var(--ink-muted); }
+/* No listings in the selected departments: dashed and grey, like an empty
+   department button. Still clickable. */
+.needs__tile.is-empty { border-style: dashed; border-left-color: var(--line); }
+.needs__tile.is-empty .needs__label { color: var(--ink-muted); }
+
+/* "Show all 31 needs" / "Show fewer": a plain text button, so it doesn't
+   compete with the tiles. */
+.needs__more,
+.need-banner__back {
+  margin-top: 0.6rem;
+  padding: 0.4rem 0;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--utd-green);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.need-banner {
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--utd-green);
+  border-radius: var(--radius);
+}
+.need-banner__eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+.need-banner__title { margin: 0.15rem 0 0.25rem; font-size: 1.35rem; }
+.need-banner__blurb { margin: 0; color: var(--ink-muted); }
+
 .toolbar { padding: 1.5rem 0 1rem; }
 
 /* flex-wrap: on a phone the buttons flow onto more lines instead of overflowing,
@@ -336,6 +431,28 @@ body {
     background: var(--page);   /* cards scroll underneath, so it needs a solid background */
   }
 }
+
+/* After a typed search that describes a need: "Includes equipment for what
+   you described: [Separate samples]". Not part of the pinned toolbar, so it
+   scrolls away with the results instead of covering them. */
+.purpose-note {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  color: var(--ink-muted);
+}
+.purpose-note__need {
+  margin: 0.15rem 0;
+  padding: 0.2rem 0.7rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--utd-green);
+  background: #EEF3F0;
+  border: 1px solid #CFDDD5;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.purpose-note__need:hover { border-color: var(--utd-green); }
 
 /* ===================== CARDS ===================== */
 
@@ -460,6 +577,19 @@ body {
 
 
 /* Each detail row: label on the left, value on the right. */
+/* "Suggested for: Separate samples" (decision 59): says why a card with no
+   highlighted word is in the results. Green on light green: 9.4:1. */
+.card__suggested {
+  align-self: flex-start;
+  margin: -0.35rem 0 0.8rem;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--utd-green);
+  background: #EEF3F0;
+  border-radius: 999px;
+}
+
 .card__details { margin: 0 0 1rem; font-size: 0.9rem; }
 .card__row { display: flex; gap: 0.75rem; padding: 0.15rem 0; }
 .card__row dt { flex: 0 0 6.25rem; color: var(--ink-muted); }
@@ -716,6 +846,10 @@ body {
   .search__input,
   .search__button,
   .load-more,
+  .needs__tile,
+  .needs__more,
+  .need-banner__back,
+  .purpose-note__need,
   .card__save,
   .saved-open,
   .saved__close,

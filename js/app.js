@@ -1,22 +1,23 @@
 /*
   app.js - what the page DOES: loads the equipment data, shows the cards and
-  reacts to the visitor (search box, example chips, department filter, paging,
-  shareable links, keyboard shortcuts).
+  reacts to the visitor (search box, example chips, "browse by what you need"
+  tiles, department filter, paging, shareable links, keyboard shortcuts).
 
   How it connects to the other files:
     index.html                 has the elements this file looks up by id, and the card <template>
     js/search.js               does the actual searching (imported below)
+    js/capabilities.js         the needs shown as tiles (decision 59)
     data/clean/equipment.json  the listings, built by scripts/build_data.py
   It is an ES module (loaded with <script type="module"> in index.html), which
   is what allows the `import` line below.
 
   Sections of this file, top to bottom:
     settings -> page elements -> state -> loading the data -> drawing a card ->
-    showing results (with paging) -> searching -> department filter ->
-    address bar -> start-up -> event listeners (clicks, typing, keyboard)
+    showing results (with paging) -> searching -> browse by need ->
+    department filter -> address bar -> start-up -> event listeners
 
-  How one update flows (every search, filter click or chip click):
-    runSearch()    search box -> searchResults (every department)
+  How one update flows (every search, filter click, chip or tile click):
+    runSearch()    search box (or the chosen need) -> searchResults (every department)
     applyFilter()  searchResults -> currentResults (selected departments only),
                    then refreshes the filter counts, the address bar and the cards
 */
@@ -24,7 +25,10 @@
 // The search logic lives in its own file so the test page can use it too.
 // CUT_NAME_LENGTH (30) is where the source records cut names off.
 // createNameHighlighter finds the words to highlight in each card's name.
-import { createSearch, createNameHighlighter, CUT_NAME_LENGTH } from "./search.js";
+// describeNeeds says which needs a typed search describes (decision 59).
+import { createSearch, createNameHighlighter, describeNeeds, CUT_NAME_LENGTH } from "./search.js";
+// The needs shown as "Browse by what you need" tiles (decision 59).
+import { CAPABILITIES } from "./capabilities.js";
 // The saved list (decision 58) lives in its own file; cards only need these.
 import { initSavedList, toggleSaved, drawSaveButton } from "./saved.js";
 
@@ -37,6 +41,14 @@ const DATA_URL = "data/clean/equipment.json";
 // 4 cards, so the last row on screen is always full. Drawing 1,406 cards at
 // once would make the page slow to appear, especially on phones.
 const PAGE_SIZE = 24;
+
+// How many need tiles show before "Show all": two rows on a wide screen, so
+// the equipment itself still starts near the top of the page. A phone shows
+// one tile per row, so 8 would push the equipment about two screens down.
+const NEEDS_SHOWN_AT_FIRST = 8;
+const NEEDS_SHOWN_AT_FIRST_PHONE = 4;
+// Same width as the phone layout in style.css.
+const phoneScreen = matchMedia("(max-width: 600px)");
 
 // ===================== PAGE ELEMENTS =====================
 // Looked up once and reused. Each id matches an element in index.html.
@@ -53,6 +65,14 @@ const emptyScope = document.getElementById("empty-scope");
 const filtersContainer = document.getElementById("department-filters");
 const mainArea = document.getElementById("main");
 const exampleChips = document.querySelectorAll(".chip");
+const needsSection = document.getElementById("needs");
+const needsGrid = document.getElementById("needs-grid");
+const needsMoreButton = document.getElementById("needs-more");
+const needBanner = document.getElementById("need-banner");
+const needTitle = document.getElementById("need-title");
+const needBlurb = document.getElementById("need-blurb");
+const needBackButton = document.getElementById("need-back");
+const purposeNote = document.getElementById("purpose-note");
 
 // ===================== STATE =====================
 // What the page is currently showing. Search and filter change
@@ -65,6 +85,11 @@ let browseOrder = [];     // every listing, A-Z: what's shown when the search bo
 let currentQuery = "";    // what the visitor searched for ("" = browsing everything)
 let search = null;        // the search function from search.js, created once the data loads
 let highlightName = null; // name -> parts to highlight, for the current search (null = browsing)
+// Browse by need (decision 59). currentNeed is the need whose tile was
+// clicked (null = none); it only applies while the search box is empty.
+let currentNeed = null;
+let queryNeeds = [];      // needs the typed search describes, e.g. [Separate samples]
+let needsExpanded = false; // "Show all" pressed on the tiles
 let departments = [];     // department names found in the data, A-Z
 // The departments the visitor switched on. EMPTY means "All departments".
 // Every department ticked is allowed too and shows the same results; it is
@@ -120,6 +145,19 @@ function createCard(listing) {
     addCutNameNote(name, listing.name);
   } else {
     fillName(name, listing.name);
+  }
+
+  // "Suggested for: Separate samples" (decision 59). Only when the card was
+  // found by what the visitor DESCRIBED: it serves a need their search
+  // describes, and no word of its name matched (no highlight). Without it, a
+  // centrifuge appearing for "separate blood samples" would look like a
+  // mistake. Not shown after a tile click: the whole page is that need.
+  const suggested = card.querySelector(".card__suggested");
+  const suggestedFor = suggestedNeedLabels(listing);
+  if (suggestedFor.length > 0) {
+    suggested.textContent = `Suggested for: ${suggestedFor.join(", ")}`;
+  } else {
+    suggested.remove();
   }
 
   // Quantity badge only when there is more than one unit (merged duplicates).
@@ -236,6 +274,18 @@ function closeNameNotes() {
   }
 }
 
+/**
+ * Labels of the needs this listing was SUGGESTED for in the current typed
+ * search: the needs the search describes that the listing serves, but only
+ * if no word of its name matched (decision 59). [] otherwise.
+ */
+function suggestedNeedLabels(listing) {
+  if (queryNeeds.length === 0 || !highlightName) return [];
+  if (highlightName(listing.name).length > 0) return [];   // found by its name
+  const ids = search.needsOf(listing);
+  return queryNeeds.filter((need) => ids.includes(need.id)).map((need) => need.label);
+}
+
 /** Write an "unknown" message into an element and style it grey, so it can't
     be mistaken for a real value. */
 function showMissing(element, message) {
@@ -253,11 +303,11 @@ function showResults(listings) {
 
   // Nothing matched: show the empty state instead of an empty grid.
   if (listings.length === 0) {
-    emptyQuery.textContent = currentQuery;
+    emptyQuery.textContent = shownFor();
     emptyScope.textContent = scopeText();
     emptyState.hidden = false;
     loadMoreButton.hidden = true;
-    summary.textContent = `No results for “${currentQuery}”${scopeText()}`;
+    summary.textContent = `No results for “${shownFor()}”${scopeText()}`;
     return;
   }
 
@@ -290,7 +340,14 @@ function updateSummary() {
   const shown = shownCount.toLocaleString("en-US");
   summary.textContent = currentQuery
     ? `Showing ${shown} of ${total} results for “${currentQuery}”${scopeText()}`
-    : `Showing ${shown} of ${total} listings${scopeText()}`;
+    : currentNeed
+      ? `Showing ${shown} of ${total} listings for “${currentNeed.label}”${scopeText()}`
+      : `Showing ${shown} of ${total} listings${scopeText()}`;
+}
+
+/** What the results are for, in messages: the typed search, or the chosen need's label. */
+function shownFor() {
+  return currentQuery || currentNeed?.label || "";
 }
 
 /** " in Bioengineering" (or "" when every department is shown), for messages. */
@@ -313,12 +370,134 @@ function runSearch() {
 
   // trim() removes spaces at either end, so "  microscope " searches "microscope".
   currentQuery = searchInput.value.trim();
+  // Typing a search leaves the chosen need: the box always wins.
+  if (currentQuery !== "") currentNeed = null;
 
-  // Empty box: browse every listing A-Z. Otherwise: best match first.
-  searchResults = currentQuery === "" ? browseOrder : search(currentQuery);
+  // Typed search: best match first. Chosen need: that need's equipment.
+  // Empty box: browse every listing A-Z.
+  if (currentQuery !== "") searchResults = search(currentQuery);
+  else if (currentNeed) searchResults = search.listingsFor(currentNeed.id);
+  else searchResults = browseOrder;
+
   // Built once per search, not once per card. Browsing highlights nothing.
   highlightName = currentQuery === "" ? null : createNameHighlighter(currentQuery);
+  // The needs the typed search describes, for the note and the card tags.
+  queryNeeds = currentQuery === "" ? [] : describeNeeds(currentQuery);
+  updatePurposeNote();
   applyFilter();
+}
+
+// ===================== BROWSE BY WHAT YOU NEED (decision 59) =====================
+// For visitors who don't know what the equipment is called. The needs, their
+// labels and what counts as each one are in js/capabilities.js; search.js
+// works out which listings serve which need.
+
+/**
+ * Create one tile per need (called once, after the data loads). A tile is a
+ * button: label, the number of listings, and one line on what that equipment
+ * is for. Counts are filled in by updateNeedTiles().
+ */
+function createNeedTiles() {
+  for (const capability of CAPABILITIES) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "needs__tile";
+    button.dataset.need = capability.id;
+
+    const top = document.createElement("span");
+    top.className = "needs__top";
+    const label = document.createElement("span");
+    label.className = "needs__label";
+    label.textContent = capability.label;
+    const count = document.createElement("span");
+    count.className = "needs__count";
+    top.append(label, count);
+
+    const blurb = document.createElement("span");
+    blurb.className = "needs__blurb";
+    blurb.textContent = capability.blurb;
+
+    button.append(top, blurb);
+    item.append(button);
+    needsGrid.append(item);
+  }
+}
+
+/**
+ * Show the tiles (empty box, no need chosen), the chosen need's banner, or
+ * neither (a typed search). Refresh each tile's count for the selected
+ * departments, so the number on a tile is the number of cards its click shows.
+ */
+function updateNeedTiles() {
+  const browsing = currentQuery === "" && !currentNeed;
+  needsSection.hidden = !browsing;
+  needBanner.hidden = !(currentQuery === "" && currentNeed);
+  if (currentNeed) {
+    needTitle.textContent = currentNeed.label;
+    needBlurb.textContent = currentNeed.blurb;
+  }
+  if (!browsing) return;
+
+  const tiles = needsGrid.querySelectorAll(".needs__tile");
+  const shownAtFirst = phoneScreen.matches ? NEEDS_SHOWN_AT_FIRST_PHONE : NEEDS_SHOWN_AT_FIRST;
+  tiles.forEach((tile, i) => {
+    const listings = search.listingsFor(tile.dataset.need).filter((listing) =>
+      selectedDepartments.size === 0 || selectedDepartments.has(listing.department)
+    );
+    const count = listings.length;
+    tile.querySelector(".needs__count").textContent =
+      `${count.toLocaleString("en-US")} ${count === 1 ? "listing" : "listings"}`;
+    // Same look as an empty department button: still clickable, just grey.
+    tile.classList.toggle("is-empty", count === 0);
+    // Only the first few tiles until "Show all" is pressed.
+    tile.parentElement.hidden = !needsExpanded && i >= shownAtFirst;
+  });
+  needsMoreButton.textContent = needsExpanded ? "Show fewer" : `Show all ${tiles.length} needs`;
+  needsMoreButton.setAttribute("aria-expanded", String(needsExpanded));
+}
+
+/** Show only one need's equipment (a tile or a purpose-note button was clicked). */
+function chooseNeed(needId) {
+  currentNeed = CAPABILITIES.find((capability) => capability.id === needId) ?? null;
+  searchInput.value = "";   // the need replaces any typed search
+  runSearch();
+  // The clicked tile has just disappeared; move keyboard and screen-reader
+  // focus to the heading that replaced it, so they aren't lost at the top.
+  needTitle.focus();
+}
+
+/** "← All needs": back to the tiles, with focus on the tile that was chosen. */
+function leaveNeed() {
+  const previous = currentNeed;
+  currentNeed = null;
+  runSearch();
+  needsGrid.querySelector(`[data-need="${previous?.id}"]`)?.focus();
+}
+
+/**
+ * Under the summary after a typed search: which needs the search was read as,
+ * e.g. "Includes equipment for: [Separate samples]". Each need is a button
+ * that shows only that need's equipment. Built with DOM methods, never
+ * innerHTML, like the cards.
+ */
+function updatePurposeNote() {
+  purposeNote.replaceChildren();
+  purposeNote.hidden = queryNeeds.length === 0;
+  if (queryNeeds.length === 0) return;
+
+  purposeNote.append("Includes equipment for what you described: ");
+  queryNeeds.forEach((need, i) => {
+    if (i > 0) purposeNote.append(" ");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "purpose-note__need";
+    button.dataset.need = need.id;
+    button.textContent = need.label;
+    // Says what the click does; the visible label alone sounds like a heading.
+    button.setAttribute("aria-label", `Show only equipment for ${need.label}`);
+    purposeNote.append(button);
+  });
 }
 
 // ===================== DEPARTMENT FILTER =====================
@@ -334,6 +513,7 @@ function applyFilter() {
     : searchResults.filter((listing) => selectedDepartments.has(listing.department));
 
   updateFilterButtons();
+  updateNeedTiles();
   updateAddressBar();
   showResults(filtered);
   scrollBackToResults();
@@ -437,6 +617,7 @@ function handleFilterClick(event) {
 function updateAddressBar() {
   const params = new URLSearchParams();
   if (currentQuery) params.set("q", currentQuery);
+  else if (currentNeed) params.set("need", currentNeed.id);
   for (const department of selectedDepartments) params.append("dept", department);
 
   const queryString = params.toString();
@@ -449,6 +630,9 @@ function readAddressBar() {
   // Only overwrite the box if the link has a search - the visitor may already
   // have started typing while the data loaded.
   if (params.has("q")) searchInput.value = params.get("q");
+  // ?need=separate: a shared link to one need's equipment. An unknown id is
+  // ignored, like an unknown department.
+  currentNeed = CAPABILITIES.find((capability) => capability.id === params.get("need")) ?? null;
 
   // getAll: "dept" can appear more than once. Names that aren't a real
   // department (a typo in a hand-edited link) are ignored, not an error.
@@ -485,6 +669,7 @@ async function start() {
   // The departments actually present in the data, A-Z. A Set keeps each name once.
   departments = [...new Set(allListings.map((listing) => listing.department))].sort();
   createFilterButtons();
+  createNeedTiles();
 
   // Build the search index once; every search after this is fast.
   search = createSearch(allListings);
@@ -515,6 +700,22 @@ resultsList.addEventListener("click", (event) => {
   toggleSaved(allListings.find((listing) => listing.source_rows === button.dataset.id));
 });
 
+// Need tiles and the buttons in the purpose note (decision 59). One listener
+// each, like the filters: data-need says which need was clicked.
+needsGrid.addEventListener("click", (event) => {
+  const tile = event.target.closest(".needs__tile");
+  if (tile) chooseNeed(tile.dataset.need);
+});
+purposeNote.addEventListener("click", (event) => {
+  const button = event.target.closest(".purpose-note__need");
+  if (button) chooseNeed(button.dataset.need);
+});
+needsMoreButton.addEventListener("click", () => {
+  needsExpanded = !needsExpanded;
+  updateNeedTiles();
+});
+needBackButton.addEventListener("click", leaveNeed);
+
 // Example chips: fill the box with the chip's search and run it.
 for (const chip of exampleChips) {
   chip.addEventListener("click", () => {
@@ -527,10 +728,6 @@ for (const chip of exampleChips) {
 // milliseconds, so results can update on every keystroke.
 searchInput.addEventListener("input", runSearch);
 
-// ----- Keyboard shortcuts (decision 46) -----
-
-// "/" from anywhere on the page puts the cursor in the search box - but not
-// while the visitor is typing somewhere else, where "/" is just a character.
 // Cut-off-name notes (decision 57). One listener for the whole page: a click
 // on a cut-off name opens its note (or closes it if it was open); a click
 // anywhere else closes any open note, so notes never pile up.
@@ -547,6 +744,10 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeNameNotes();
 });
 
+// ----- Keyboard shortcuts (decision 46) -----
+
+// "/" from anywhere on the page puts the cursor in the search box - but not
+// while the visitor is typing somewhere else, where "/" is just a character.
 document.addEventListener("keydown", (event) => {
   if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
   const typingTarget = event.target.closest("input, textarea, select, [contenteditable]");
@@ -559,13 +760,14 @@ document.addEventListener("keydown", (event) => {
   searchInput.select();     // select the old search, so typing replaces it
 });
 
-// Esc inside the search box clears it and shows every listing again.
-// Browsers differ here (some clear a search box on Esc, some don't), so this
-// makes it the same everywhere.
+// Esc inside the search box clears it (and any chosen need) and shows every
+// listing again. Browsers differ here (some clear a search box on Esc, some
+// don't), so this makes it the same everywhere.
 searchInput.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && searchInput.value !== "") {
+  if (event.key === "Escape" && (searchInput.value !== "" || currentNeed)) {
     event.preventDefault();
     searchInput.value = "";
+    currentNeed = null;
     runSearch();
   }
 });

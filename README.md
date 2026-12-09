@@ -2,11 +2,11 @@
 
 A prototype website that helps external visitors, such as industry partners and prospective collaborators, search research equipment in UT Dallas's Erik Jonsson School of Engineering and Computer Science (ECS), and see who manages each item.
 
-Visitors type keywords (e.g. "electron microscope", "3D printing") and get matching equipment, with the faculty member or custodian to contact for each item.
+Visitors type keywords (e.g. "electron microscope", "3D printing") and get matching equipment, with the faculty member or custodian to contact for each item. Visitors who don't know what a machine is called can describe what they want to do ("separate blood samples", "drone propeller") or browse by need, and the site suggests the equipment used for it.
 
 **Live site:** https://notlokii.github.io/ECS-equipment-finder/ (GitHub Pages)
 
-> **Status:** the data pipeline and the website are complete. Search quality is measured with 15 test queries: **14/15 pass** (up from 7/15 for an off-the-shelf fuzzy search).
+> **Status:** the data pipeline and the website are complete. Search quality is measured with 15 test queries: **14/15 pass** (up from 7/15 for an off-the-shelf fuzzy search). Searching by purpose is measured with 18 more: **18/18 pass** (up from 0/18), plus 15 held-out searches written before the code (5 pass, 3 partial, 7 fail; see below).
 
 ---
 
@@ -21,11 +21,12 @@ scripts/build_data.py          cleaning pipeline: raw workbooks -> equipment.jso
 index.html                     the website's only page (structure)
 css/style.css                  how it looks (UTD colours, cards, phone layout, accessibility)
 js/app.js                      what it does (loads the data, cards, filter, paging, address bar, shortcuts)
-js/search.js                   the search the site uses (word-level matching and ranking)
+js/search.js                   the search the site uses (word-level matching, purpose matching, ranking)
+js/capabilities.js             what each kind of equipment is for: 31 needs, the words visitors use for them, and how to recognise that equipment
 js/saved.js                    the saved list: Save buttons, the panel grouped by contact, Copy list
 js/search_baseline.js          the first search (Fuse.js defaults), kept only for before/after tests
 lib/fuse.min.mjs               Fuse.js 7.5.0, unmodified, used only by search_baseline.js
-tests/test_queries.md          the 15 search tests, written before the search code, with results
+tests/test_queries.md          the 15 search tests and 18 purpose tests (written before the code), the held-out checks, with results
 tests/run_tests.html           runs every test against both searches, side by side
 DECISIONS.md                   every design decision: options, choice, why, trade-off, verification
 PROMPT_LOG.md                  every use of AI tools: goal, output, my changes, verification
@@ -55,6 +56,8 @@ python3 -m http.server
 
 Features:
 - **Search** by equipment, manufacturer, model or person, with results updating as you type.
+- **Search by purpose:** describe what you want to do and the site suggests the equipment for it, even when none of your words are in its name: "grow bacteria" finds incubators, "keep samples frozen" finds freezers, "drone propeller" finds wind tunnels. A line under the summary names the need the search was read as, and suggested cards say "Suggested for: …".
+- **Browse by what you need:** with the search box empty, tiles such as "Separate samples" or "See heat (thermal cameras)" show what each kind of equipment is for and how many listings there are; a click shows exactly those listings (`?need=separate`).
 - **Highlighted matches:** words in an equipment name that match the search are highlighted, using the same matching rules as the search (so "printers" highlights "Printer" and a typo like "osciloscope" highlights "Oscilloscope").
 - **Saved list:** a "Save" button on every card collects equipment across searches. The "Saved list" panel groups it by who to contact ("4 items · 3 contacts"), and "Copy list" copies it as text, ready to paste into an email. Kept in the browser, so it survives a reload.
 - **Department filter:** buttons with live counts for the current search; any combination can be selected.
@@ -134,6 +137,10 @@ Each check was tested by deliberately breaking the output and confirming that it
 
 **Ranking:** listings that match more of the query's words come first. Then comes a score: a match in the name counts more than in the contact, manufacturer or model, and an exact match more than a typo match. Ties are sorted A–Z, so results are always in the same order.
 
+**Searching by purpose (decision 59).** A visitor who doesn't know a machine's name describes the job instead, and those words usually aren't in any name: 0 of 18 such tests passed with either search. `js/capabilities.js` is a hand-written map of 31 needs. For each it lists the phrases a visitor might type ("blood", "spin sample"), the name phrases that identify the equipment ("centrifuge", "sorvall st8") and known false matches ("centrifugal fan"). A search that matches a need adds that need's equipment, ranked after listings that contain the visitor's own words, most typical first. Results:
+- the 18 purpose tests (written and committed before the code): **0/18 → 18/18**; the original 15 stay at 14/15;
+- 15 **held-out** searches, also written first and run once after the map was frozen: **5 pass, 3 partial, 7 fail** (before: 0 pass, 1 partial). They fail when the need isn't in the map (sterilizing, water purification) or when a stray word in a name outranks the suggestion. They were recorded as they came out and not fixed afterwards (`tests/test_queries.md`).
+
 **The one failure, left honest:** for `electron microscope`, all 3 expected listings are found, but "Semtester 1000 SEM" (probably an SEM accessory, not in the expected set) ranks #2. I didn't change the test after seeing the result. Some rules were also written with these 15 queries in view, so queries outside the list should be tried by hand.
 
 ---
@@ -146,8 +153,8 @@ Claude Code and Gemini were used throughout. Every use is logged in [PROMPT_LOG.
 - 10 reordered contact names and one chosen order (Kyle Jones) have no official source yet; they're labelled UNVERIFIED in `scripts/build_data.py`.
 - Spelling variants of the same person that aren't simple reorderings are only fixed if spotted by hand (Steven/Stephen Levene and Viktor/Victor Varner were found and fixed this way, decision 17).
 - Equipment descriptions are truncated at 30 characters in the source data; search works around this, but the cards can only show what was recorded.
-- The synonym list is hand-made (5 entries) and will never be complete.
+- The synonym list (5 entries) and the purpose map (31 needs) are hand-made and will never be complete. A need that isn't in the map finds nothing useful (7 of 15 held-out purpose searches failed), and the map's placements were written from general knowledge about equipment types, not checked with each lab.
 - Search covers name, manufacturer, model and contact, not location.
 - The whole dataset (about 1,400 listings) is downloaded at once. That's fine at this size; tens of thousands of listings would need a server-side search.
 - Contact shows a name only; the source data has no email addresses.
-- Suggestions-as-you-type are not built yet (planned, decision 46).
+- Suggestions-as-you-type were planned (decision 46) but not built; the need tiles and the purpose search were built instead.

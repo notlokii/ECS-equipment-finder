@@ -553,5 +553,24 @@ export function createSearch(listings) {
    * public interface stays "createSearch(listings) -> search(query)".
    */
   search.needsOf = (listing) => [...(entryOf.get(listing)?.needs.keys() ?? [])].map((n) => NEEDS[n].id);
+
+  /**
+   * Every listing that serves one need, for a click on its tile: most typical
+   * first (the order of its "finds" phrases, so centrifuges before rotor
+   * sets), then A-Z. Exactly the listings counted on the tile. A typed
+   * search would also bring in listings that merely share a word with the
+   * tile's text ("SAMPLE CELL" for "separate samples").
+   */
+  search.listingsFor = (needId) => {
+    const n = NEEDS.findIndex((need) => need.id === needId);
+    if (n === -1) return [];
+    return index
+      .filter((entry) => entry.needs.has(n))
+      .sort((a, b) =>
+        a.needs.get(n) - b.needs.get(n) ||
+        a.listing.name.localeCompare(b.listing.name, "en", { sensitivity: "base" })
+      )
+      .map((entry) => entry.listing);
+  };
   return search;
 }

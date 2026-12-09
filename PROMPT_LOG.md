@@ -387,3 +387,53 @@ Where an AI tool made a mistake, the entry says so.
   - Re-ran everything: build 4/4 checks PASS; audit 1,553 rows, 142/99 duplicates; search tests 7/15 → 14/15; tested that the build stops if a workbook is missing.
 - **What I changed and why:** I asked for the TODOs to be filled from the record instead of leaving them, so the repo is complete before the demo.
 - **How I verified:** Claude Code's checks listed above; no TODO markers remain in any file.
+
+## #26: Purpose search and "Browse by what you need" (2026-12-08)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Visitors often don't know what a machine is called, so searching for what they want to do ("separate blood samples") should find the right equipment, even when none of their words are in its name. Built "extensively" as the final feature before the demo, plus tiles to browse by need. Checks:
+  - tests written **before** the code, with expected sets from the real data;
+  - a separate held-out list, also written first, run once on a frozen map and recorded as it came out;
+  - the original 15 tests stay 14/15;
+  - every suggestion can be explained on the page;
+  - no new dependency;
+  - textContent only (no innerHTML).
+- **Prompt (summary):** "the browse by capability … if they were to search up anything remotely in the lines of what that equipment could be, the equipment should be able to show up. I want you to build that extensively. I want you to give me a couple of test cases that I can search up myself … these words should not be directly inside of the equipment name."
+- **What AI produced:**
+  - **Tests first** (commit 0bbcdf2):
+    - 18 purpose tests P1–P18 in `tests/run_tests.js`, shown as a second table in `tests/run_tests.html`. Before: 0/18 for both the Fuse.js baseline and the word search.
+    - 15 held-out searches H1–H15 in `tests/test_queries.md`.
+  - **New `js/capabilities.js`:** 31 needs, each with a label, a one-line blurb, a plain query, "asks" phrases (what a visitor might type), "finds" phrases (how to recognise the equipment by its name, most typical first) and "excludes". 1,181 of the 1,406 listings belong to at least one need; the other 225 are things like TVs, laptops and UPS units.
+  - **`js/search.js`:**
+    - Each listing's needs are worked out once from its name.
+    - A search whose words match a need's "asks" phrase adds that need's equipment at half the score of an exact name match, so a listing containing the visitor's own words still ranks first.
+    - Name matching for needs is stricter than the normal search (no typo tolerance; a cut-off last word must be 5+ letters and 70% of the word).
+    - More stop words ("of", "for", "how", …).
+    - The main word is the one before "of"/"for" ("heat map of a circuit board" → "map").
+    - New `describeNeeds()`, `search.needsOf()` and `search.listingsFor()`.
+  - **Page:**
+    - "Browse by what you need" tiles when the box is empty (8 at first, 4 on a phone, "Show all 31 needs").
+    - A tile click shows exactly that need's equipment, with a banner, "← All needs" and a shareable `?need=…` link.
+    - After a typed search, a line names the needs it was read as (each one a button).
+    - A "Suggested for: …" tag on cards found by purpose rather than by name.
+  - **Results:**
+    - purpose tests 0/18 → **18/18**;
+    - original tests still **14/15**;
+    - held-out (run once, map frozen in commit 4132ba0): **5 pass, 3 partial, 7 fail** (before: 0 pass, 1 partial). The failures are recorded in `tests/test_queries.md` and were not fixed afterwards.
+  - **Checked by Claude Code in Chrome** (local files, desktop and 375px phone):
+    - tiles appear only with an empty box;
+    - tile click: banner, cards and address bar;
+    - the filter inside a need;
+    - back and Esc;
+    - the note's buttons;
+    - `?need=freeze` and an unknown id;
+    - all 31 tile counts equal their results;
+    - no sideways scroll, 44px touch targets, no console errors;
+    - both test tables in `tests/run_tests.html`.
+  - **Demo searches checked:** for 12 searches, none of the top 10 results has a word of the search in its name: `grow bacteria`, `keep samples frozen`, `oxygen free environment`, `drone propeller`, `separate blood samples`, `record brain activity`, `nanoparticle size`, `identify an unknown powder`, `anneal`, `rehabilitation`, `see bacteria up close`, `copy DNA`.
+  - **Mistakes Claude Code made and fixed:**
+    1. **Held-out leakage:** while tuning, it added "asks" phrases that were in the held-out list (crash test, unknown powder, ultrapure water, sterilize, aluminum, sheet metal, make part, inside body, …). It noticed and removed them all **before** the frozen run. That's why H2, H5, H9, H11 fail honestly instead of passing.
+    2. **Test bug:** P18's pattern for "XPS" also matched a "Dell XPS" laptop, so the expected count was corrected from 37 to 36 (noted in the test table). The test was wrong, not the search.
+    3. **False matches from cut-off names:** short cut-off endings ("…Micro", "…Spec", "…Bio", "…Inc") first put single machines under many needs. Fixed with the 5-letter / 70% rule and by reading through every need's list.
+    4. **Wrong comment:** the first `capabilities.js` header said a tile's query returns exactly that need's equipment. Counting showed it doesn't ("SAMPLE CELL" comes in by name), which is why tiles now show the need's list directly (decision 60).
+- **What I changed and why:** The feature was my request ("browse by capability", "build that extensively", purpose words not in the names). Claude Code chose how to build it (decisions 59 and 60) because I'd asked it to keep going without waiting for "next".
+- **How I verified:** Claude Code's checks above: the before/after test tables, the held-out list run once and recorded as it came out, and the browser checks. The demo searches above are for me to try on the live site.

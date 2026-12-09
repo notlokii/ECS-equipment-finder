@@ -18,8 +18,12 @@
     blurb  - one plain-English line under it: what this equipment is for.
              General knowledge about the TYPE of equipment, never a claim
              about one specific machine (the data has no descriptions).
-    query  - what a click on the tile searches for. Its words are in no
-             equipment name, so the results are exactly this need's equipment.
+    query  - a plain description of the need. Typing it always finds this
+             need (it counts as one of the "asks" phrases). A click on the
+             tile does NOT search for it: the tile shows exactly the listings
+             under this need (search.listingsFor), because a typed search
+             would also add listings that share a word with it ("SAMPLE CELL"
+             for "separate samples").
     asks   - phrases a visitor might type for this need. A phrase counts when
              ALL its words are in the search, in any order ("blood" alone,
              or "spin" together with "blood"). Words are compared the same
