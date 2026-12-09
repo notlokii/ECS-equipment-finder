@@ -22,6 +22,7 @@ index.html                     the website's only page (structure)
 css/style.css                  how it looks (UTD colours, cards, phone layout, accessibility)
 js/app.js                      what it does (loads the data, cards, filter, paging, address bar, shortcuts)
 js/search.js                   the search the site uses (word-level matching and ranking)
+js/saved.js                    the saved list: Save buttons, the panel grouped by contact, Copy list
 js/search_baseline.js          the first search (Fuse.js defaults), kept only for before/after tests
 lib/fuse.min.mjs               Fuse.js 7.5.0, unmodified, used only by search_baseline.js
 tests/test_queries.md          the 15 search tests, written before the search code, with results
@@ -55,6 +56,7 @@ python3 -m http.server
 Features:
 - **Search** by equipment, manufacturer, model or person, with results updating as you type.
 - **Highlighted matches:** words in an equipment name that match the search are highlighted, using the same matching rules as the search (so "printers" highlights "Printer" and a typo like "osciloscope" highlights "Oscilloscope").
+- **Saved list:** a "Save" button on every card collects equipment across searches. The "Saved list" panel groups it by who to contact ("4 items · 3 contacts"), and "Copy list" copies it as text, ready to paste into an email. Kept in the browser, so it survives a reload.
 - **Department filter:** buttons with live counts for the current search; any combination can be selected.
 - **Example searches** under the box, one click each.
 - **Shareable links:** the address bar keeps the search and filter (`?q=microscope&dept=Bioengineering`).

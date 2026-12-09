@@ -471,3 +471,11 @@ The data source for the website is decision 19: equipment.json is committed and 
 - **Why:** The "…" made it look like the site was hiding part of the name. A shows the name exactly as recorded, and B still answers "why does this name look broken?" for anyone who wonders. Unlike the old hover-only tooltip, B works on phones (tap). The note floats over the card, so nothing else on the page moves.
 - **Trade-off:** A dotted underline is a weaker hint than "…", so some visitors may never discover the note. The note covers the card's details while it's open (tap anywhere or press Esc to close). Complete names that happen to be exactly 30 characters still get the note, which says "may be cut off" to stay honest.
 - **How I verified it:** TODO
+
+### 58. A saved list, grouped by who to contact
+- **Decision:** Whether and how visitors can collect several pieces of equipment while they keep searching
+- **Options considered:** (A) the full version: side panel, drag to reorder, click an item to jump to its card (about a day, most risk); (B) a lean version: "Save" on each card, a "Saved list (n)" button, a panel grouped by contact with department and location, "Remove", "Copy list", kept in the browser; no reordering or jumping; (C) don't build it, put it on the next-steps slide
+- **Chose:** B (my idea, not from the stranger test)
+- **Why:** A visitor planning a project usually needs several machines. Grouping by contact turns "5 machines" into "3 people to email", the visitor's real next step, which makes reordering mostly unnecessary. The list shows department and location itself, so there's no need to jump to a card that may not be in the current results. Drag-and-drop is hard to make work with a keyboard and on phones, and A was too risky two days before the demo.
+- **Trade-off:** No evidence from a user test (my own idea). The list lives in one browser (`localStorage`), not across devices. Items are saved by `source_rows`, so rebuilding the data with different row numbers would drop saved items (they're skipped, not shown wrong). The floating button can cover part of a card on a phone while scrolling. Every card gains one more button to tab past.
+- **How I verified it:** TODO

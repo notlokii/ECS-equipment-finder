@@ -25,6 +25,8 @@
 // CUT_NAME_LENGTH (30) is where the source records cut names off.
 // createNameHighlighter finds the words to highlight in each card's name.
 import { createSearch, createNameHighlighter, CUT_NAME_LENGTH } from "./search.js";
+// The saved list (decision 58) lives in its own file; cards only need these.
+import { initSavedList, toggleSaved, drawSaveButton } from "./saved.js";
 
 // ===================== SETTINGS =====================
 
@@ -168,6 +170,9 @@ function createCard(listing) {
     contactName.textContent = `${listing.department} department`;
     contactHint.textContent = "No named person in the records";
   }
+
+  // "Save" / "✓ Saved" button for the saved list (decision 58).
+  drawSaveButton(card.querySelector(".card__save"), listing);
 
   return card;
 }
@@ -484,6 +489,9 @@ async function start() {
   // Build the search index once; every search after this is fast.
   search = createSearch(allListings);
 
+  // Restore the visitor's saved list (kept in this browser) before the cards are drawn.
+  initSavedList(allListings);
+
   // A shared link (?q=…&dept=…) fills in the box and the filter first.
   readAddressBar();
 
@@ -497,6 +505,15 @@ loadMoreButton.addEventListener("click", showNextPage);
 // One listener on the container handles every filter button ("event
 // delegation"), including buttons created after this line runs.
 filtersContainer.addEventListener("click", handleFilterClick);
+
+// "Save" buttons on the cards (decision 58). One listener on the results list
+// handles every card, including ones added later by "Show more". The button's
+// data-id says which listing it belongs to.
+resultsList.addEventListener("click", (event) => {
+  const button = event.target.closest(".card__save");
+  if (!button) return;
+  toggleSaved(allListings.find((listing) => listing.source_rows === button.dataset.id));
+});
 
 // Example chips: fill the box with the chip's search and run it.
 for (const chip of exampleChips) {

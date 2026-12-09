@@ -335,3 +335,39 @@ Where an AI tool made a mistake, the entry says so.
   - **Mistake in my test, not the site:** the first hover check failed because the test mouse landed on the pinned toolbar covering the top cards; it passed once the card was moved to the middle of the screen.
 - **What I changed and why:** TODO
 - **How I verified:** TODO
+
+## #24: Saved list grouped by contact (2026-12-08)
+- **Tool:** Claude Code
+- **Goal + acceptance checks:** Let a visitor save equipment while searching for other things, and see it all in one place. I asked for pros and cons first; Claude Code suggested grouping by contact plus "Copy list", and options A/B/C; I chose B (lean). Checks: save from several searches; the list survives a reload; grouped by contact; Remove and Copy work; works by keyboard and on a phone; nothing else changes; tests stay 14/15.
+- **Prompt (summary):** "a way to click on [a card] and it'll create a checklist somewhere to the side … reorder it … click on it and it'll take them to that card … something very smart" → pros/cons → "B please"
+- **What AI produced:**
+  - New `js/saved.js`:
+    - saved ids (`source_rows`) kept in `localStorage`; ids that are missing or broken are skipped;
+    - `toggleSaved()` and `drawSaveButton()` for the cards;
+    - the panel: grouped by contact (the department when no person is named), biggest group first; "4 items · 3 contacts"; "Remove" per item; "Clear all" with a confirm box;
+    - "Copy list" puts the grouped plain text on the clipboard.
+  - `index.html`:
+    - a Save button in each card's new footer row;
+    - a floating "Saved list (n)" button, shown once something is saved;
+    - the panel as a native `<dialog>`, which keeps focus inside, closes on Esc and returns focus to the button.
+  - `js/app.js`: imports, a Save button drawn in `createCard()`, one click listener on the results list, and `initSavedList()` at start-up.
+  - `css/style.css`: card footer, Save pill (filled green once saved), floating orange button, right-side panel (full screen on phones), 44px targets on touch screens, extra footer space so the button never covers the last line.
+  - README and decision 58.
+  - **Checked by Claude Code** (Chrome, local files):
+    - Saved 2 bioprinters and 2 centrifuges across three searches; the count went to 4.
+    - After a reload, still 4, and those cards still showed "✓ Saved".
+    - Panel: "4 items · 3 contacts": Chen Cao (3D Bio Printer + 5425r Centrifuge), Bioengineering department (Legend XTR), Wei Li (BIO X).
+    - "Copy list" put the grouped text on the clipboard.
+    - "Remove" updated the count and the card behind the panel.
+    - Esc closed the panel and returned focus to the button; clicking the dimmed page closed it.
+    - Phone at 375px: no sideways scroll; Save, Remove and the floating button at 44–48px.
+    - Desktop and phone screenshots checked. Tests 14/15; confirmed live after pushing.
+  - **Fixed during checking:**
+    - on phones the panel was 337px wide, not 375 (browsers give `<dialog>` a built-in max width): set `max-width: none`;
+    - locations were labelled "Room", but some aren't rooms ("UTS"): now "Location".
+  - **Mistakes in my test scripts, not the site:**
+    - a card name that wasn't in the first 24 results;
+    - storage cleared after the page had already loaded the old list;
+    - copying blocked because headless Chrome had no focused window.
+- **What I changed and why:** TODO
+- **How I verified:** TODO

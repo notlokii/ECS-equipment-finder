@@ -465,16 +465,40 @@ body {
 .card__row dt { flex: 0 0 6.25rem; color: var(--ink-muted); }
 .card__row dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
-/* margin-top: auto pushes the contact to the bottom of the card, so contacts
-   line up across a row even when cards have different numbers of details. */
-.card__contact {
+/* The bottom row of a card: contact on the left, "Save" on the right.
+   margin-top: auto pushes it to the bottom of the card, so contacts line up
+   across a row even when cards have different numbers of details. */
+.card__footer {
   margin-top: auto;
   padding-top: 0.75rem;
   border-top: 1px solid var(--line);
   display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.card__contact {
+  min-width: 0;   /* lets a long department name wrap instead of squeezing the button */
+  display: flex;
   flex-direction: column;
   gap: 0.1rem;
 }
+/* Save button (decision 58): an outline pill, filled green once saved, so
+   saved cards stand out while scrolling. */
+.card__save {
+  flex-shrink: 0;
+  padding: 0.35rem 0.85rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--utd-green);
+  background: var(--surface);
+  border: 1px solid var(--utd-green);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.card__save:hover { background: #EEF3F0; }
+.card__save[aria-pressed="true"] { color: #fff; background: var(--utd-green); }
 .card__contact-label {
   font-size: 0.72rem;
   font-weight: 600;
@@ -523,11 +547,136 @@ body {
 
 .footer {
   margin-top: 2rem;
-  padding: 1.5rem 0 2.5rem;
+  /* Extra room at the bottom so the floating "Saved list" button never
+     covers the last line of the footer. */
+  padding: 1.5rem 0 5rem;
   font-size: 0.85rem;
   color: var(--ink-muted);
   border-top: 1px solid var(--line);
 }
+
+/* ===================== SAVED LIST (decision 58) ===================== */
+/* The "Saved list (3)" button floats in the bottom-right corner, so it can be
+   reached from anywhere on the page. Orange with dark text, like the Search
+   button (white on this orange fails contrast, decision 43). */
+.saved-open {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--utd-orange);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+}
+.saved-open[hidden] { display: none; }   /* display above would otherwise beat [hidden] */
+.saved-open__count {
+  min-width: 1.6rem;
+  padding: 0.05rem 0.4rem;
+  text-align: center;
+  color: #fff;
+  background: var(--utd-green);
+  border-radius: 999px;
+}
+
+/* The panel slides in from the right edge, full height. <dialog> is
+   centred by default; margin-left: auto moves it to the right. */
+.saved {
+  width: min(28rem, 100vw);
+  height: 100%;
+  /* Browsers give a modal <dialog> a built-in max size that leaves a gap
+     round the edges; "none" lets it fill a phone screen edge to edge. */
+  max-width: none;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  color: var(--ink);
+  background: var(--page);
+  border: 0;
+  box-shadow: -8px 0 30px rgba(0, 0, 0, 0.2);
+}
+/* ::backdrop is the dimmed layer the browser puts behind a modal dialog. */
+.saved::backdrop { background: rgba(10, 25, 18, 0.45); }
+.saved__inner { padding: 1.25rem 1.25rem 2rem; }
+.saved__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.saved__header h2 { margin: 0; font-size: 1.25rem; color: var(--utd-green); }
+.saved__close {
+  width: 2.5rem;
+  height: 2.5rem;
+  font: inherit;
+  font-size: 1.1rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.saved__summary { margin: 0.35rem 0 0; font-weight: 600; }
+.saved__intro { margin: 0.25rem 0 1rem; font-size: 0.9rem; color: var(--ink-muted); }
+/* One white box per contact, like a card. */
+.saved__group {
+  margin-bottom: 0.9rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--utd-orange);
+  border-radius: var(--radius);
+}
+.saved__contact { margin: 0; font-size: 1.05rem; color: var(--utd-green); overflow-wrap: anywhere; }
+.saved__group-count { font-size: 0.8rem; font-weight: 500; color: var(--ink-muted); }
+.saved__hint { margin: 0.1rem 0 0; font-size: 0.82rem; color: var(--ink-muted); }
+.saved__items { margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.saved__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+.saved__item p { margin: 0; overflow-wrap: anywhere; }
+.saved__name { font-weight: 600; }
+.saved__details { font-size: 0.85rem; color: var(--ink-muted); }
+.saved__remove {
+  flex-shrink: 0;
+  padding: 0.3rem 0.7rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.saved__remove:hover { border-color: var(--ink-muted); }
+.saved__empty { padding: 1.5rem 0; color: var(--ink-muted); }
+.saved__actions { display: flex; gap: 0.6rem; margin-top: 0.5rem; }
+.saved__copy,
+.saved__clear {
+  padding: 0.6rem 1.2rem;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.saved__copy { color: #fff; background: var(--utd-green); border: 1px solid var(--utd-green); }
+.saved__clear { color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+.saved__copy:disabled,
+.saved__clear:disabled { opacity: 0.5; cursor: default; }
+.saved__status { min-height: 1.4em; margin: 0.6rem 0 0; font-size: 0.9rem; color: var(--utd-green); }
 
 /* ===================== PHONES =====================
    600px and narrower. The card grid already drops to one column by itself
@@ -566,7 +715,13 @@ body {
   .filter,
   .search__input,
   .search__button,
-  .load-more { min-height: 44px; }
+  .load-more,
+  .card__save,
+  .saved-open,
+  .saved__close,
+  .saved__remove,
+  .saved__copy,
+  .saved__clear { min-height: 44px; }
 }
 
 /* ===================== REDUCED MOTION =====================

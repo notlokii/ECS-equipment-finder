@@ -6,6 +6,7 @@
     css/style.css            how it looks
     js/app.js                what it does (loads the data, shows cards, reacts to the visitor)
     js/search.js             the search logic (shared with tests/run_tests.html)
+    js/saved.js              the saved list: "Save" on cards, grouped by contact
     js/search_baseline.js    the first version (Fuse.js), kept only for the before/after tests
     lib/fuse.min.mjs         Fuse.js 7.5.0 (unmodified copy), used only by search_baseline.js
     data/clean/equipment.json  the equipment data, built by scripts/build_data.py
@@ -147,6 +148,34 @@
     <button class="load-more" id="load-more" type="button" hidden>Show more</button>
   </main>
 
+  <!-- ===================== SAVED LIST (decision 58) =====================
+       js/saved.js fills and controls this. The button floats in the bottom
+       corner and appears once something is saved. <dialog> is the browser's
+       built-in pop-up panel: it keeps focus inside, dims the page and closes
+       on Esc without any extra code. -->
+  <button type="button" class="saved-open" id="saved-open" hidden>
+    Saved list <span class="saved-open__count" id="saved-count">0</span>
+  </button>
+
+  <dialog class="saved" id="saved-dialog" aria-labelledby="saved-title">
+    <div class="saved__inner">
+      <div class="saved__header">
+        <h2 id="saved-title">Your saved equipment</h2>
+        <button type="button" class="saved__close" id="saved-close" aria-label="Close saved list">✕</button>
+      </div>
+      <p class="saved__summary" id="saved-summary"></p>
+      <p class="saved__intro">Grouped by who to contact, so you can ask each person about everything at once.</p>
+      <div id="saved-groups"></div>
+      <p class="saved__empty" id="saved-empty" hidden>Nothing saved yet. Use “Save” on any card to collect equipment here while you search.</p>
+      <div class="saved__actions">
+        <button type="button" class="saved__copy" id="saved-copy">Copy list</button>
+        <button type="button" class="saved__clear" id="saved-clear">Clear all</button>
+      </div>
+      <!-- role="status": screen readers announce "Copied" without moving focus. -->
+      <p class="saved__status" id="saved-status" role="status"></p>
+    </div>
+  </dialog>
+
   <!-- ===================== FOOTER ===================== -->
   <footer class="footer">
     <div class="container">
@@ -175,10 +204,16 @@
         <div class="card__row"><dt>Location</dt><dd data-field="location"></dd></div>
         <div class="card__row"><dt>Off-site</dt><dd data-field="offsite"></dd></div>
       </dl>
-      <div class="card__contact">
-        <span class="card__contact-label">Contact</span>
-        <span class="card__contact-name"></span>
-        <span class="card__contact-hint"></span>
+      <!-- Contact on the left, "Save" (decision 58) on the right. -->
+      <div class="card__footer">
+        <div class="card__contact">
+          <span class="card__contact-label">Contact</span>
+          <span class="card__contact-name"></span>
+          <span class="card__contact-hint"></span>
+        </div>
+        <!-- aria-pressed: on/off for screen readers. The hidden span adds the
+             equipment name, so it's "Save 3D Bio Printer", not one of many "Save"s. -->
+        <button type="button" class="card__save" aria-pressed="false"><span class="card__save-label">Save</span><span class="visually-hidden"></span></button>
       </div>
     </li>
   </template>
