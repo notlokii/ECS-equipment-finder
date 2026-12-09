@@ -200,10 +200,12 @@ const PURPOSE_TESTS = [
   { query: "lithium battery", expectedCount: 14, shouldReturn: nameMatches(/battery|pouch|18650/i), mustNotReturn: nothing },
   {
     query: "chemical composition",
-    expectedCount: 37,
+    expectedCount: 36,
+    // Corrected after the first run: "\bxps\b" also matched a "Dell XPS" laptop
+    // (see tests/test_queries.md, P18).
     shouldReturn: both(
       nameMatches(/spectromet|spectometer|ftir|ft-ir|raman|\bxps\b|esca|chromatograph|\brga\b|x-ray dif|diffractomet|vario el/i),
-      notIn(/refrigerat|particle/i),
+      notIn(/refrigerat|particle|laptop/i),
     ),
     mustNotReturn: nothing,
   },

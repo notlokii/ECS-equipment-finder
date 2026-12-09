@@ -123,7 +123,7 @@ These 18 tests were written **before** the purpose search was built (committed o
 | P15 | `machine learning` | 44 servers and compute workstations | — | FAIL (36, 2%) | FAIL (18, 2%) |
 | P16 | `oxygen free environment` | 16 glove boxes and anaerobic chambers | — | FAIL (2, 0%) | FAIL (0) |
 | P17 | `lithium battery` | 14 battery tools (battery testers, the pouch-cell line, 18650 cells) | — | FAIL (17, 21%) | FAIL (6, 21%) |
-| P18 | `chemical composition` | 37 analysis instruments (spectrometers, FTIR, Raman, XPS, chromatographs, RGA, XRD, elemental analyser) | — | FAIL (81, 3%) | FAIL (10, 0%) |
+| P18 | `chemical composition` | 36 analysis instruments (spectrometers, FTIR, Raman, XPS, chromatographs, RGA, XRD, elemental analyser). **Corrected from 37:** the first version's pattern for "XPS" also matched a "Dell XPS" laptop, a mistake in the test, not a change made to help the search pass | — | FAIL (81, 3%) | FAIL (10, 0%) |
 
 **Before the purpose search: 0 / 18** for both searches (measured 2026-12-08). Results after it are recorded below once built.
 
